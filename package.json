@@ -1,0 +1,21 @@
+{
+  "name": "railways-ctrb-tracker",
+  "version": "1.0.0",
+  "description": "",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test-lifecycle.js && node test-baker.js && node test-visual.js && node test-search.js && node test-active-jobs.js && node test-multi-job.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "express": "^5.2.1",
+    "sqlite3": "^6.0.1"
+  }
+}

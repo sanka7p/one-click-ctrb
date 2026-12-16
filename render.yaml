@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: one-click-ctrb
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AUTO_SEED_5YR
+        value: "1"

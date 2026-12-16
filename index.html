@@ -1,0 +1,2511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Indian Railways CTRB Overhaul Lifecycle Tracker</title>
+  <link rel="stylesheet" href="styles.css?v=2026-12-16_v11">
+  <!-- Lucide Icons Local -->
+  <script src="lucide.min.js"></script>
+  <!-- Chart.js Local for Analytics -->
+  <script src="chart.js"></script>
+  <!-- SheetJS (xlsx.js) Local for Excel Parsing and Export -->
+  <script src="xlsx.full.min.js"></script>
+</head>
+<body>
+  <div class="app-container" id="app-workspace" style="display: none;">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar-panel">
+      <div class="sidebar-header">
+        <img src="app_logo.png" alt="Indian Railways Wagon Repair Workshop, Jhansi Logo" style="width: 40px; height: 40px; border-radius: 10px; object-fit: cover; border: 1px solid var(--border-color);">
+        <div>
+          <span class="sidebar-title" style="font-size: 0.92rem; font-weight: 600; letter-spacing: 0.2px;">Wagon Workshop</span>
+          <span class="sidebar-subtitle" style="font-size: 0.72rem; color: var(--text-secondary); font-weight: 500;">JHANSI · NCR</span>
+        </div>
+      </div>
+      <nav class="nav-menu" aria-label="Main Navigation">
+        <ul class="nav-list">
+        <li class="nav-item active" data-section="dashboard">
+          <button type="button">
+            <i data-lucide="layout-dashboard"></i>
+            <span>Dashboard</span>
+          </button>
+        </li>
+        <li class="nav-item" data-section="ctrb-lifecycle">
+          <button type="button">
+            <i data-lucide="history"></i>
+            <span>CTRB Registration</span>
+          </button>
+        </li>
+        <li class="nav-item" data-section="module-2a">
+          <button type="button">
+            <i data-lucide="eye"></i>
+            <span>Cup Inspection</span>
+          </button>
+        </li>
+        <li class="nav-item" data-section="module-2b">
+          <button type="button">
+            <i data-lucide="package-open"></i>
+            <span>Internals Sorting</span>
+          </button>
+        </li>
+        <li class="nav-item" data-section="module-2c">
+          <button type="button">
+            <i data-lucide="orbit"></i>
+            <span>Cone Inspection</span>
+          </button>
+        </li>
+        <li class="nav-item" data-section="baker">
+          <button type="button">
+            <i data-lucide="activity"></i>
+            <span>Baker Roundness</span>
+          </button>
+        </li>
+        <li class="nav-item" data-section="dimensions">
+          <button type="button">
+            <i data-lucide="ruler"></i>
+            <span>Dimension Sheet</span>
+          </button>
+        </li>
+        <li class="nav-item" data-section="mounting">
+          <button type="button">
+            <i data-lucide="disc"></i>
+            <span>Wheel Mounting</span>
+          </button>
+        </li>
+        <li class="nav-item" data-section="tracking">
+          <button type="button">
+            <i data-lucide="search"></i>
+            <span>Search & Diagnostics</span>
+          </button>
+        </li>
+        <li class="nav-item" data-section="rejections">
+          <button type="button">
+            <i data-lucide="file-warning"></i>
+            <span>Rejection Logs</span>
+          </button>
+        </li>
+        <!-- Super Admin (Higher Authority) Log-Only Executive Views -->
+        <li class="nav-item" data-section="sa-hot-axle" style="display: none;">
+          <button type="button">
+            <i data-lucide="flame"></i>
+            <span>Hot Axle Inquiry</span>
+          </button>
+        </li>
+        <li class="nav-item" data-section="sa-date-logs" style="display: none;">
+          <button type="button">
+            <i data-lucide="calendar-range"></i>
+            <span>Date-Wise Logs</span>
+          </button>
+        </li>
+        <li class="nav-item" data-section="sa-reports" style="display: none;">
+          <button type="button">
+            <i data-lucide="bar-chart-3"></i>
+            <span>Report Generator</span>
+          </button>
+        </li>
+        </ul>
+      </nav>
+      <div class="sidebar-footer">
+        <p>G-81 Rev-3 Overhaul Guide</p>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-logout" style="width: 100%; margin-top: 10px; height: 36px;">
+          <i data-lucide="log-out" style="width:14px; height:14px;"></i> Log Out
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Top Header Bar -->
+      <header class="top-bar">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <button type="button" class="sidebar-toggle" id="sidebar-toggle-btn" aria-label="Toggle navigation" style="display: none; background: transparent; border: none; color: var(--text-primary); cursor: pointer; padding: 5px;">
+            <i data-lucide="menu" style="width: 22px; height: 22px;"></i>
+          </button>
+          <div class="page-title">
+            <h1 id="current-page-title">Dashboard Overview</h1>
+            <p id="current-page-desc">Overview of CTRB processing and daily tally totals.</p>
+          </div>
+        </div>
+        <div class="system-status">
+          <div id="baker-connection-panel" class="header-pill">
+            <span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:#ef4444;" id="baker-status-dot"></span>
+            <span>Baker WS: <strong id="baker-status-text">Offline</strong></span>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-baker-connect" style="height:22px; font-size:0.7rem; padding:0 8px; border-radius:6px; line-height: 1;">Connect</button>
+          </div>
+          <div class="status-badge online">
+            <span class="status-dot"></span>
+            System Online
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-mock-data" style="height: 32px; padding: 0 12px; font-size: 0.78rem;">
+            <i data-lucide="database-backup" style="width: 14px; height: 14px;"></i>
+            Load Demo Data
+          </button>
+        </div>
+      </header>
+
+      <!-- Viewport Content Body -->
+      <div class="content-body">
+        
+        <!-- 0. DASHBOARD SECTION -->
+        <section id="dashboard" class="page-section active">
+          <!-- User Profile Brief -->
+          <div class="info-box" style="display: flex; justify-content: space-between; align-items: center; background: rgba(0, 188, 212, 0.06); border-color: rgba(0, 188, 212, 0.15);">
+            <div>
+              Active Session: <strong id="active-session-username" style="color: var(--accent-color);">WRK-201</strong> 
+              (<span id="active-session-role" style="font-size:0.75rem; text-transform: uppercase;">workman</span>)
+            </div>
+            <div style="font-size: 0.75rem; color: var(--text-secondary);" id="active-session-timestamp"></div>
+          </div>
+
+          <!-- KPI Metrics Row -->
+          <div class="dashboard-grid">
+            <div class="stat-card accent" onclick="showDashboardKPIReport('in_shop')" style="cursor: pointer;">
+              <div class="stat-header">
+                <span class="stat-label">In Shop Pipeline</span>
+                <div class="stat-icon"><i data-lucide="activity"></i></div>
+              </div>
+              <div class="stat-value" id="stat-active-ctrbs">0</div>
+              <p class="stat-desc">Bearings currently in process</p>
+            </div>
+            
+            <div class="stat-card success" onclick="showDashboardKPIReport('mounted')" style="cursor: pointer;">
+              <div class="stat-header">
+                <span class="stat-label">Fully Mounted</span>
+                <div class="stat-icon"><i data-lucide="shield-check"></i></div>
+              </div>
+              <div class="stat-value" id="stat-mounted-ctrbs">0</div>
+              <p class="stat-desc">CTRB sets paired and on track</p>
+            </div>
+            
+            <div class="stat-card danger" onclick="showDashboardKPIReport('rejections')" style="cursor: pointer;">
+              <div class="stat-header">
+                <span class="stat-label">Parts Rejected</span>
+                <div class="stat-icon"><i data-lucide="alert-octagon"></i></div>
+              </div>
+              <div class="stat-value" id="stat-rejected-parts">0</div>
+              <p class="stat-desc">Components scrapped & logged</p>
+            </div>
+
+            <div class="stat-card warning" onclick="showDashboardKPIReport('age_warnings')" style="cursor: pointer;">
+              <div class="stat-header">
+                <span class="stat-label">Age Warnings (>10 Yrs)</span>
+                <div class="stat-icon"><i data-lucide="clock"></i></div>
+              </div>
+              <div class="stat-value" id="stat-age-warnings">0</div>
+              <p class="stat-desc">CTRB cups exceeding service age</p>
+            </div>
+          </div>
+
+          <!-- Live Exporter & Tally Grid -->
+          <div class="dashboard-details-grid" style="margin-bottom: 32px;">
+            <!-- Excel Exporter Panel -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <h2 class="panel-title">
+                  <i data-lucide="download-cloud"></i> Excel Report Exporter Centre
+                </h2>
+                <span class="badge badge-success">G-81 & R-MNTG</span>
+              </div>
+              <div style="padding: 10px 0; display:flex; flex-direction:column; gap:12px;">
+                <p style="font-size: 0.8rem; color: var(--text-secondary);">Query workshop records by custom date ranges and export formatted .xlsx logs.</p>
+                <input type="hidden" id="export-from-date">
+                <input type="hidden" id="export-to-date">
+                <div class="form-group" style="margin-bottom: 8px;">
+                  <label style="font-size:0.85rem; margin-bottom: 6px; display: block;">Report Date Range *</label>
+                  <button type="button" class="btn-date-trigger" id="btn-trigger-export-range">📅 Select Date Range</button>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:8px; margin-top:6px;">
+                  <button class="btn btn-primary" id="btn-export-ctrb-report" onclick="exportCtrbOverhaulExcel()">
+                    <i data-lucide="file-spreadsheet"></i> Export CTRB Overhaul Report (.xlsx)
+                  </button>
+                  <button class="btn btn-success" id="btn-export-mount-report" onclick="exportWheelMountExcel()">
+                    <i data-lucide="file-spreadsheet"></i> Export Wheel Mounting Report (.xlsx)
+                  </button>
+                  <hr style="border:0; border-top:1px dashed var(--border-color); margin:4px 0;">
+                  <input type="file" id="baker-import-file-input" accept=".xlsx" style="display:none;" onchange="handleBakerFileImport(event)">
+                  <button class="btn btn-secondary" id="btn-import-baker-report" onclick="document.getElementById('baker-import-file-input').click()">
+                    <i data-lucide="upload-cloud"></i> Import Baker Report (.xlsx)
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Daily Assembly Tally Sheet -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <h2 class="panel-title">
+                  <i data-lucide="table"></i> Daily Assembly Tally Summary
+                </h2>
+                <span class="badge badge-info">R/CTRB/OVERHAUL/01</span>
+              </div>
+              <div class="table-container">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Make</th>
+                      <th style="text-align: center;">Dismantled</th>
+                      <th style="text-align: center;">Visual Passed</th>
+                      <th style="text-align: center;">Dim Approved</th>
+                      <th style="text-align: center;">Mounted</th>
+                      <th style="text-align: center; font-weight:700;">Total Overhauled</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashboard-tally-table">
+                    <tr>
+                      <td>BRENCO (NBC)</td>
+                      <td style="text-align: center;" id="tally-brenco-dismantled">0</td>
+                      <td style="text-align: center;" id="tally-brenco-visual">0</td>
+                      <td style="text-align: center;" id="tally-brenco-dim">0</td>
+                      <td style="text-align: center;" id="tally-brenco-mounted">0</td>
+                      <td style="text-align: center; font-weight:700;" id="tally-brenco-total">0</td>
+                    </tr>
+                    <tr>
+                      <td>TIMKEN</td>
+                      <td style="text-align: center;" id="tally-timken-dismantled">0</td>
+                      <td style="text-align: center;" id="tally-timken-visual">0</td>
+                      <td style="text-align: center;" id="tally-timken-dim">0</td>
+                      <td style="text-align: center;" id="tally-timken-mounted">0</td>
+                      <td style="text-align: center; font-weight:700;" id="tally-timken-total">0</td>
+                    </tr>
+                    <tr>
+                      <td>FAG</td>
+                      <td style="text-align: center;" id="tally-fag-dismantled">0</td>
+                      <td style="text-align: center;" id="tally-fag-visual">0</td>
+                      <td style="text-align: center;" id="tally-fag-dim">0</td>
+                      <td style="text-align: center;" id="tally-fag-mounted">0</td>
+                      <td style="text-align: center; font-weight:700;" id="tally-fag-total">0</td>
+                    </tr>
+                    <tr>
+                      <td>KOYO</td>
+                      <td style="text-align: center;" id="tally-koyo-dismantled">0</td>
+                      <td style="text-align: center;" id="tally-koyo-visual">0</td>
+                      <td style="text-align: center;" id="tally-koyo-dim">0</td>
+                      <td style="text-align: center;" id="tally-koyo-mounted">0</td>
+                      <td style="text-align: center; font-weight:700;" id="tally-koyo-total">0</td>
+                    </tr>
+                    <tr>
+                      <td>S.K.F.</td>
+                      <td style="text-align: center;" id="tally-skf-dismantled">0</td>
+                      <td style="text-align: center;" id="tally-skf-visual">0</td>
+                      <td style="text-align: center;" id="tally-skf-dim">0</td>
+                      <td style="text-align: center;" id="tally-skf-mounted">0</td>
+                      <td style="text-align: center; font-weight:700;" id="tally-skf-total">0</td>
+                    </tr>
+                    <tr style="border-top: 2px solid var(--border-color); background-color: rgba(255,255,255,0.02);">
+                      <td style="font-weight:700;">TOTAL</td>
+                      <td style="text-align: center; font-weight:700;" id="tally-total-dismantled">0</td>
+                      <td style="text-align: center; font-weight:700;" id="tally-total-visual">0</td>
+                      <td style="text-align: center; font-weight:700;" id="tally-total-dim">0</td>
+                      <td style="text-align: center; font-weight:700;" id="tally-total-mounted">0</td>
+                      <td style="text-align: center; font-weight:800; color: var(--accent-color);" id="tally-total-total">0</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hot Axle Summary Box -->
+          <div class="panel-card" style="margin-bottom:32px;">
+            <div class="panel-header">
+              <h2 class="panel-title"><i data-lucide="alert-triangle"></i> Hot Axle Monitor Warnings</h2>
+            </div>
+            <div id="hot-axle-summary-container"></div>
+          </div>
+
+          <!-- Overdue Queue Monitor (> 3 Days) -->
+          <div class="panel-card" style="margin-bottom:32px;">
+            <div class="panel-header">
+              <h2 class="panel-title"><i data-lucide="clock"></i> Overdue Overhaul Queue Warnings (> 3 Days)</h2>
+              <span class="badge badge-danger" id="badge-overdue-count">0 Alerts</span>
+            </div>
+            <div id="overdue-summary-container" style="display: flex; flex-direction: column; gap: 8px;">
+              <!-- Content injected via JS -->
+            </div>
+          </div>
+
+          <!-- Pending Deletion Approval Requests (Admin Only) -->
+          <div class="panel-card" id="admin-pending-deletions-card" style="display: none; margin-bottom:32px;">
+            <div class="panel-header">
+              <h2 class="panel-title"><i data-lucide="shield-alert"></i> Pending Deletion Requests (Admin Approval Required)</h2>
+              <span class="badge badge-warning" id="badge-pending-deletions-count">0 Pending</span>
+            </div>
+            <div id="pending-deletions-container" class="table-container" style="margin-top: 10px;">
+              <!-- Admin approval table injected via JS -->
+            </div>
+          </div>
+
+          <!-- Pending Duplicate Job Creation Requests (Admin Only) -->
+          <div class="panel-card" id="admin-pending-duplicates-card" style="display: none; margin-bottom:32px;">
+            <div class="panel-header">
+              <h2 class="panel-title"><i data-lucide="shield-alert"></i> Pending Duplicate Job Requests (Admin Approval Required)</h2>
+              <span class="badge badge-warning" id="badge-pending-duplicates-count">0 Pending</span>
+            </div>
+            <div id="pending-duplicates-container" class="table-container" style="margin-top: 10px;">
+              <!-- Admin approval table injected via JS -->
+            </div>
+          </div>
+
+          <!-- Charts Card Grid -->
+          <div class="panel-card" style="margin-bottom: 32px;">
+            <div class="panel-header">
+              <h2 class="panel-title"><i data-lucide="bar-chart-3"></i> Component Rejections & Distribution Analysis</h2>
+            </div>
+            <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+              <div style="flex: 1; min-width: 250px;">
+                <h4 style="margin-bottom: 12px; font-size: 0.85rem; color: var(--text-secondary); text-align: center;">CTRB Manufacturers (Active)</h4>
+                <div class="chart-container">
+                  <canvas id="makeChart"></canvas>
+                </div>
+              </div>
+              <div style="flex: 1; min-width: 250px;">
+                <h4 style="margin-bottom: 12px; font-size: 0.85rem; color: var(--text-secondary); text-align: center;">Defective Parts Logged</h4>
+                <div class="chart-container">
+                  <canvas id="rejectionChart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Component Accounting & Material Traceability Tally -->
+          <div class="panel-card" style="margin-bottom: 32px;">
+            <div class="panel-header">
+              <h2 class="panel-title"><i data-lucide="file-spreadsheet"></i> Component Accounting & Material Traceability Tally</h2>
+              <span class="badge badge-info">Material Logs</span>
+            </div>
+            <div class="table-container" style="margin-bottom: 20px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Component Type</th>
+                    <th style="text-align: center;">Original Used</th>
+                    <th style="text-align: center;">New Used</th>
+                    <th style="text-align: center;">Reusable Used</th>
+                    <th style="text-align: center;">Unknown / Legacy</th>
+                    <th style="text-align: center;">Original Rejected</th>
+                    <th style="text-align: center;">New Rejected</th>
+                    <th style="text-align: center;">Reusable Rejected</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Outer Ring (Cup)</strong></td>
+                    <td style="text-align: center;" id="tally-cup-orig-used">0</td>
+                    <td style="text-align: center;" id="tally-cup-new-used">0</td>
+                    <td style="text-align: center;" id="tally-cup-reuse-used">0</td>
+                    <td style="text-align: center;" id="tally-cup-legacy-used">0</td>
+                    <td style="text-align: center;" id="tally-cup-orig-rej">0</td>
+                    <td style="text-align: center;" id="tally-cup-new-rej">0</td>
+                    <td style="text-align: center;" id="tally-cup-reuse-rej">0</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Cone Assemblies</strong></td>
+                    <td style="text-align: center;" id="tally-cone-orig-used">0</td>
+                    <td style="text-align: center;" id="tally-cone-new-used">0</td>
+                    <td style="text-align: center;" id="tally-cone-reuse-used">0</td>
+                    <td style="text-align: center;" id="tally-cone-legacy-used">0</td>
+                    <td style="text-align: center;" id="tally-cone-orig-rej">0</td>
+                    <td style="text-align: center;" id="tally-cone-new-rej">0</td>
+                    <td style="text-align: center;" id="tally-cone-reuse-rej">0</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Material Summary Panels -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+              <div class="info-box" style="margin: 0; background: rgba(59, 130, 246, 0.05); border: 1px solid rgba(59, 130, 246, 0.15);">
+                <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase;">Baker Tested Cones</div>
+                <div style="font-size: 1.5rem; font-weight: 700; color: var(--text-primary); margin-top: 4px;" id="summary-baker-tested-cones">0</div>
+              </div>
+              <div class="info-box" style="margin: 0; background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.15);">
+                <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase;">Incompatible Candidates</div>
+                <div style="font-size: 1.5rem; font-weight: 700; color: var(--text-primary); margin-top: 4px;" id="summary-incompatible-cones">0</div>
+              </div>
+              <div class="info-box" style="margin: 0; background: rgba(245, 158, 11, 0.05); border: 1px solid rgba(245, 158, 11, 0.15);">
+                <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase;">Replacement Attempts</div>
+                <div style="font-size: 1.5rem; font-weight: 700; color: var(--text-primary); margin-top: 4px;" id="summary-replacement-retries">0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Process Queue View -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <h2 class="panel-title"><i data-lucide="list-ordered"></i> Assembly Line Phase Queue</h2>
+            </div>
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>CTRB Number</th>
+                    <th>Make</th>
+                    <th>Mfg Date</th>
+                    <th>Age</th>
+                    <th>Current Phase</th>
+                    <th>Action Required</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-queue-table">
+                  <tr>
+                    <td colspan="6" style="text-align: center; color: var(--text-muted);">No CTRBs in queue. Register a CTRB under the **1. Dismantling** tab.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- ANALYTICS SECTION -->
+          <div class="panel-card" style="margin-top: 32px;">
+            <div class="panel-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 12px; margin-bottom: 20px;">
+              <h2 class="panel-title"><i data-lucide="line-chart"></i> Paperless Report Analytics Dashboard</h2>
+              <span class="badge badge-accent">Interactive Visualizations</span>
+            </div>
+            
+            <!-- Date Filter Row -->
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 25px; padding: 15px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 8px;">
+              <div style="font-size: 0.9rem; color: var(--text-secondary);">
+                Filter charts by overhaul completion / inspection dates:
+              </div>
+              <div style="display: flex; gap: 10px; align-items: center;">
+                <input type="hidden" id="analytics-start-date">
+                <input type="hidden" id="analytics-end-date">
+                <button type="button" class="btn-date-trigger" id="btn-trigger-analytics-range" style="min-width: 240px;">📅 Select Date Range</button>
+                <button class="btn btn-secondary" id="btn-reset-analytics-dates" style="height: 42px; padding: 0 15px;">Reset</button>
+              </div>
+            </div>
+
+            <div id="analytics-charts-wrapper" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap: 25px;">
+              
+              <!-- Chart 1: Agewise Cup Rejection -->
+              <div class="stat-card" style="padding: 20px; background: rgba(30, 41, 59, 0.2); border: 1px solid var(--border-color); border-radius: 12px;">
+                <h4 style="margin-bottom: 15px; font-size: 0.95rem; color: var(--text-primary); text-align: center;"><i data-lucide="clock" style="display: inline-block; vertical-align: middle; width: 16px; margin-right: 5px;"></i> Outer Ring (Cup) Agewise Rejection Rate (%)</h4>
+                <div style="position: relative; height: 300px; width: 100%;">
+                  <canvas id="canvas-agewise-cup"></canvas>
+                </div>
+              </div>
+
+              <!-- Chart 2: Agewise Cone Rejection -->
+              <div class="stat-card" style="padding: 20px; background: rgba(30, 41, 59, 0.2); border: 1px solid var(--border-color); border-radius: 12px;">
+                <h4 style="margin-bottom: 15px; font-size: 0.95rem; color: var(--text-primary); text-align: center;"><i data-lucide="clock" style="display: inline-block; vertical-align: middle; width: 16px; margin-right: 5px;"></i> Cone Assemblies Agewise Rejection Rate (%)</h4>
+                <div style="position: relative; height: 300px; width: 100%;">
+                  <canvas id="canvas-agewise-cone"></canvas>
+                </div>
+              </div>
+
+              <!-- Chart 3: Causewise Cup Defects -->
+              <div class="stat-card" style="padding: 20px; background: rgba(30, 41, 59, 0.2); border: 1px solid var(--border-color); border-radius: 12px; grid-column: span 1;">
+                <h4 style="margin-bottom: 15px; font-size: 0.95rem; color: var(--text-primary); text-align: center;"><i data-lucide="alert-triangle" style="display: inline-block; vertical-align: middle; width: 16px; margin-right: 5px;"></i> Causewise Cup Defects (Counts)</h4>
+                <div style="position: relative; height: 350px; width: 100%;">
+                  <canvas id="canvas-causewise-cup"></canvas>
+                </div>
+              </div>
+
+              <!-- Chart 4: Causewise Cone Defects -->
+              <div class="stat-card" style="padding: 20px; background: rgba(30, 41, 59, 0.2); border: 1px solid var(--border-color); border-radius: 12px; grid-column: span 1;">
+                <h4 style="margin-bottom: 15px; font-size: 0.95rem; color: var(--text-primary); text-align: center;"><i data-lucide="alert-triangle" style="display: inline-block; vertical-align: middle; width: 16px; margin-right: 5px;"></i> Causewise Cone Defects (Counts)</h4>
+                <div style="position: relative; height: 350px; width: 100%;">
+                  <canvas id="canvas-causewise-cone"></canvas>
+                </div>
+              </div>
+
+              <!-- Hot Axle Table Outturn -->
+              <div class="stat-card" style="padding: 20px; background: rgba(30, 41, 59, 0.2); border: 1px solid var(--border-color); border-radius: 12px; grid-column: 1 / -1;">
+                <h4 style="margin-bottom: 15px; font-size: 0.95rem; color: var(--text-primary);"><i data-lucide="flame" style="display: inline-block; vertical-align: middle; width: 16px; margin-right: 5px; color: var(--danger);"></i> Hot Axle Failure Outturn Cross-Tabulation</h4>
+                <div class="table-container" style="margin-top: 15px;">
+                  <table style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                      <tr style="border-bottom: 2px solid var(--border-color);">
+                        <th>Depot</th>
+                        <th>Time Since POH/ROH</th>
+                        <th>Failure Cause</th>
+                        <th style="text-align: center;">Incidences Count</th>
+                      </tr>
+                    </thead>
+                    <tbody id="table-hot-axle-outturn">
+                      <tr>
+                        <td colspan="4" style="text-align: center; color: var(--text-muted);">Loading hot axle data...</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. VISUAL INSPECTION SECTION -->
+        <!-- 2A. CUP INSPECTION SECTION -->
+        <section id="module-2a" class="page-section">
+          <div class="panel-card">
+            <div class="panel-header">
+              <h2 class="panel-title"><i data-lucide="eye"></i> Cup Inspection</h2>
+            </div>
+
+            <!-- Selection and Worker ID -->
+            <div id="visual-select-container">
+              <div class="form-row">
+                <div class="form-group" style="flex: 2;">
+                  <label>Select CTRB in Visual Inspection Queue *</label>
+                  <input type="text" id="visual-ctrb-search" placeholder="🔍 Type CTRB No. to filter queue..." style="margin-bottom: 6px; padding: 6px 10px; font-size: 0.82rem; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary); width: 100%;">
+                  <input type="hidden" id="visual-ctrb-select" required>
+                  <div class="toggle-grid select-toggle-deck" id="deck-visual-ctrb" data-input-id="visual-ctrb-select" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; max-height: 180px; overflow-y: auto; padding: 4px; border: 1px solid var(--border-color); border-radius: 8px; background: rgba(0,0,0,0.15);">
+                    <div style="padding: 10px; text-align: center; color: var(--text-muted); grid-column: 1 / -1;">No active jobs in queue.</div>
+                  </div>
+                </div>
+                <div class="form-group" style="flex: 1;">
+                  <label for="visual-worker-id">Visual Inspector Workman ID *</label>
+                  <input type="text" id="visual-worker-id" placeholder="E.g., WRK-114" required style="height: 54px; font-size: 1.05rem;">
+                </div>
+              </div>
+            </div>
+
+            <!-- CTRB Job Info Card -->
+            <div id="visual-job-info-card" class="info-box" style="display: none; background: rgba(59, 130, 246, 0.05); border: 1px solid rgba(59, 130, 246, 0.2); margin-top: 15px; margin-bottom: 15px; padding: 12px 16px; border-radius: 8px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px; margin-bottom: 8px;">
+                <h3 style="margin: 0; font-size: 1rem; color: #60a5fa;"><i data-lucide="info" style="display: inline-block; vertical-align: middle; width: 18px; height: 18px; margin-right: 6px;"></i> Active Overhaul Job</h3>
+                <span id="visual-info-id-job" style="font-weight: 700; font-size: 1.1rem; color: var(--text-primary);">--</span>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; font-size: 0.8rem; color: var(--text-secondary);">
+                <div><strong>Make:</strong> <span id="visual-info-make">--</span></div>
+                <div><strong>Mfg Month/Year:</strong> <span id="visual-info-mfg">--</span></div>
+                <div><strong>Bearing Class:</strong> <span id="visual-info-class">--</span></div>
+                <div><strong>Purpose:</strong> <span id="visual-info-purpose">--</span></div>
+                <div><strong>Receipt Date:</strong> <span id="visual-info-receipt">--</span></div>
+              </div>
+            </div>
+
+            <div id="visual-inspection-wrapper" style="display: none;">
+              <!-- PANEL 1: Cup -->
+              <div class="phase2-panel" id="panel-cup">
+                <h3>Cup Inspection</h3>
+                
+                <div style="margin-bottom: 25px; font-size: 0.95rem; color: var(--text-secondary); line-height: 1.6;">
+                  Check outer wear band, raceway spalling, pitting, and cracks. Rejecting marks CTRB as scrap.
+                </div>
+
+                <!-- Decision Toggle -->
+                <div class="status-toggle-group" data-comp="cup">
+                  <div class="decision-toggle-deck">
+                    <button type="button" class="btn-decision btn-accept-status toggle-btn ok active" id="btn-cup-accept" onclick="setCompStatus(this, 'ok')">
+                      <i data-lucide="check-circle"></i> ACCEPT (REUSABLE)
+                    </button>
+                    <button type="button" class="btn-decision btn-reject-status toggle-btn defect" id="btn-cup-reject" onclick="setCompStatus(this, 'defect', 'cup')">
+                      <i data-lucide="x-circle"></i> REJECT (SCRAP)
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Scrap Warning Banner -->
+                <div class="scrap-warning-banner" id="cup-scrap-warning" style="display: none;">
+                  <i data-lucide="alert-triangle" style="width: 24px; height: 24px; color: #ef5350;"></i>
+                  <div>CRITICAL: Cup Rejected — Entire CTRB Assembly marked for Scrap.</div>
+                </div>
+
+                <!-- Dynamic Cup Rejection UI -->
+                <div id="cup-rejection-ui" style="display: none; margin-top: 20px; padding: 15px; background: rgba(220, 38, 38, 0.1); border: 1px solid var(--danger); border-radius: 8px;">
+                  <label>Reason(s) for Rejection *</label>
+                  
+                  <div id="cup-reasons-container" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; margin-top: 8px;">
+                    <!-- Base Row -->
+                    <div class="reason-row" style="display: flex; gap: 10px; align-items: center;">
+                      <select class="form-control cup-reject-reason-select" style="flex: 1; height: 54px; font-size: 1.05rem;">
+                        <option value="">-- Select Reason --</option>
+                        <option value="Water mark/rusted">Water mark/rusted</option>
+                        <option value="Indentation">Indentation</option>
+                        <option value="Oversize">Oversize</option>
+                        <option value="Pitted/corrosion">Pitted/corrosion</option>
+                        <option value="Brinelling">Brinelling</option>
+                        <option value="Spalls/Flaking">Spalls/Flaking</option>
+                        <option value="Broken">Broken</option>
+                        <option value="Elect. Burn">Elect. Burn</option>
+                        <option value="Age > 20 Years">Age > 20 Years</option>
+                        <option value="Other">Other</option>
+                      </select>
+                      <button type="button" class="btn btn-secondary" id="btn-add-cup-reason" style="width: 50px; height: 54px; font-weight: bold; font-size: 1.2rem;">+</button>
+                    </div>
+                  </div>
+
+                  <div class="form-group" id="cup-reject-remarks-group">
+                    <label>Remarks (Required if 'Other' is selected)</label>
+                    <input type="text" id="cup-reject-remarks" class="form-control" placeholder="Enter specific remarks or workman observations..." style="height: 54px; font-size: 1.05rem;">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Unified Save/Submit button -->
+              <div id="visual-submit-container" style="margin-top: 25px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+                <button type="button" class="btn btn-success" id="btn-finalize-cup" style="width: 100%; height: 60px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; font-size: 1.15rem;" disabled>
+                  <i data-lucide="shield-check"></i> Finalize Cup Inspection
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2B. INTERNALS SORTING SECTION -->
+        <section id="module-2b" class="page-section">
+          <div class="panel-card">
+            <div class="panel-header">
+              <h2 class="panel-title"><i data-lucide="package-open"></i> Internals Sorting</h2>
+            </div>
+            
+            <!-- Pipeline Totals Dashboard (Dynamic from CTRB registrations) -->
+            <div style="margin-top: 15px; margin-bottom: 20px;">
+              <h3 style="margin-top: 0; margin-bottom: 10px; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary);"><i data-lucide="gauge"></i> Incoming Pipeline Totals</h3>
+              <div class="dashboard-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px;">
+                <div class="stat-card" style="padding: 12px 18px; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 8px;">
+                  <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase;">Registered CTRBs</div>
+                  <div style="font-size: 1.8rem; font-weight: 800; color: #3b82f6; margin-top: 3px;" id="pipeline-total-ctrbs">0</div>
+                </div>
+                <div class="stat-card" style="padding: 12px 18px; background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.3); border-radius: 8px;">
+                  <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase;">Total Spacers Pipeline</div>
+                  <div style="font-size: 1.8rem; font-weight: 800; color: #a855f7; margin-top: 3px;" id="pipeline-total-spacers">0</div>
+                  <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;" id="pipeline-remaining-spacers">Remaining: 0</div>
+                </div>
+                <div class="stat-card" style="padding: 12px 18px; background: rgba(236, 72, 153, 0.08); border: 1px solid rgba(236, 72, 153, 0.3); border-radius: 8px;">
+                  <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase;">Total Seals Pipeline</div>
+                  <div style="font-size: 1.8rem; font-weight: 800; color: #ec4899; margin-top: 3px;" id="pipeline-total-seals">0</div>
+                  <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;" id="pipeline-remaining-seals">Must-Change (2 per CTRB)</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tally Counter Dashboard -->
+            <div class="dashboard-grid" style="margin-top: 15px; margin-bottom: 25px;">
+              <div class="stat-card success" style="padding: 15px 20px;">
+                <div style="font-size: 0.8rem; color: var(--text-secondary); text-transform: uppercase;">Spacers Inspected & Synced</div>
+                <div style="font-size: 2.2rem; font-weight: 800; color: #10b981; margin-top: 5px;" id="bulk-inspected-spacers">0</div>
+                <div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.85rem; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 6px;">
+                  <span style="color: #10b981;">Accepted: <strong id="bulk-accepted-spacers">0</strong></span>
+                  <span style="color: #ef4444;">Rejected: <strong id="bulk-rejected-spacers">0</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Spacer Inspection Form -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin-top: 15px;">
+              <!-- Spacer Inspection Panel -->
+              <div class="panel-card" style="margin: 0; border: 1px solid var(--border-color); background: rgba(255,255,255,0.01);">
+                <h3 style="margin-top: 0; margin-bottom: 15px; text-align: center; color: var(--text-primary);"><i data-lucide="smartphone"></i> Spacer Inspection</h3>
+                
+                <div class="form-group" style="margin-bottom: 12px;">
+                  <label for="spacer-worker-id">Inspector Worker ID *</label>
+                  <input type="text" id="spacer-worker-id" placeholder="Enter Worker ID" class="form-control" style="height: 48px;" required>
+                </div>
+                
+                <div class="form-group" style="margin-bottom: 12px;">
+                  <label for="spacer-make">Spacer Make *</label>
+                  <select id="spacer-make" class="form-control" style="height: 48px;" required>
+                    <option value="">-- Select Make --</option>
+                    <option value="NBC">NBC</option>
+                    <option value="NEI">NEI</option>
+                    <option value="TIMKEN">TIMKEN</option>
+                    <option value="SKF">SKF</option>
+                    <option value="FAG">FAG</option>
+                  </select>
+                </div>
+
+                <div style="margin-top: 15px; margin-bottom: 15px;">
+                  <label style="display: block; margin-bottom: 8px; font-weight: 600;">Inspection Decision *</label>
+                  <div class="decision-toggle-deck" style="display: flex; gap: 10px;">
+                    <button type="button" class="btn-decision btn-accept-status toggle-btn ok active" id="btn-spacer-accept" onclick="setSpacerInspectStatus('ok')" style="flex: 1; padding: 10px;">
+                      ACCEPT
+                    </button>
+                    <button type="button" class="btn-decision btn-reject-status toggle-btn defect" id="btn-spacer-reject" onclick="setSpacerInspectStatus('defect')" style="flex: 1; padding: 10px;">
+                      REJECT
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Spacer Rejection Reasons -->
+                <div id="spacer-rejection-ui" style="display: none; margin-top: 15px; padding: 12px; background: rgba(220, 38, 38, 0.08); border: 1px solid var(--danger); border-radius: 6px;">
+                  <label>Reason(s) for Rejection *</label>
+                  <div id="spacer-reasons-container" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; margin-top: 5px;">
+                    <div class="spacer-reason-row" style="display: flex; gap: 8px; align-items: center;">
+                      <select class="form-control spacer-reject-reason-select" style="flex: 1; height: 44px;">
+                        <option value="">-- Select Reason --</option>
+                        <option value="Width out of spec">Width out of spec</option>
+                        <option value="Parallelism error">Parallelism error</option>
+                        <option value="Cracked/chapped">Cracked/chapped</option>
+                        <option value="Dented/injured">Dented/injured</option>
+                        <option value="Corrosion/rusted">Corrosion/rusted</option>
+                        <option value="Other">Other</option>
+                      </select>
+                      <button type="button" class="btn btn-secondary" id="btn-add-spacer-reason" style="width: 44px; height: 44px; font-weight: bold;">+</button>
+                    </div>
+                  </div>
+                  <div class="form-group" style="margin-top: 10px;">
+                    <label>Remarks</label>
+                    <input type="text" id="spacer-reject-remarks" class="form-control" placeholder="Enter observations..." style="height: 44px;">
+                  </div>
+                </div>
+
+                <div style="margin-top: 20px;">
+                  <button type="button" class="btn btn-success" id="btn-finalize-spacer" style="width: 100%; height: 50px; font-weight: 700;">
+                    Finalize Spacer
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2.5. BAKER ROUNDNESS & CONE SELECTION -->
+        <!-- 2C. CONE INSPECTION SECTION -->
+        <section id="module-2c" class="page-section">
+          <div class="panel-card">
+            <div class="panel-header">
+              <h2 class="panel-title"><i data-lucide="orbit"></i> Phase 2C: Cone Inspection</h2>
+            </div>
+
+            <!-- Pipeline Dashboard for Cones -->
+            <div style="margin-top: 15px; margin-bottom: 20px;">
+              <h3 style="margin-top: 0; margin-bottom: 10px; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary);"><i data-lucide="gauge"></i> Cone Overhaul Pipeline</h3>
+              <div class="dashboard-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px;">
+                <div class="stat-card" style="padding: 12px 18px; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 8px;">
+                  <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase;">Registered CTRBs</div>
+                  <div style="font-size: 1.8rem; font-weight: 800; color: #3b82f6; margin-top: 3px;" id="cone-pipeline-ctrbs">0</div>
+                </div>
+                <div class="stat-card" style="padding: 12px 18px; background: rgba(234, 179, 8, 0.08); border: 1px solid rgba(234, 179, 8, 0.3); border-radius: 8px;">
+                  <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase;">Cones Came In</div>
+                  <div style="font-size: 1.8rem; font-weight: 800; color: #eab308; margin-top: 3px;" id="cone-pipeline-incoming">0</div>
+                </div>
+                <div class="stat-card success" style="padding: 12px 18px; border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 8px;">
+                  <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase;">Cones Inspected</div>
+                  <div style="font-size: 1.8rem; font-weight: 800; color: #10b981; margin-top: 3px;" id="cone-pipeline-inspected">0</div>
+                </div>
+                <div class="stat-card" style="padding: 12px 18px; background: rgba(236, 72, 153, 0.08); border: 1px solid rgba(236, 72, 153, 0.3); border-radius: 8px;">
+                  <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase;">Cones Remaining</div>
+                  <div style="font-size: 1.8rem; font-weight: 800; color: #ec4899; margin-top: 3px;" id="cone-pipeline-remaining">0</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Inspection Input Form -->
+            <div style="border-top: 1px solid var(--border-color); padding-top: 20px;">
+              <div class="form-row">
+                <div class="form-group" style="flex: 1;">
+                  <label for="cone-worker-id">Inspector Workman ID *</label>
+                  <input type="text" id="cone-worker-id" placeholder="Enter Workman ID (e.g. WRK-112)" class="form-control" style="height: 54px; font-size: 1.05rem;" required>
+                </div>
+                <div class="form-group" style="flex: 1;">
+                  <label for="cone-make">Cone Make *</label>
+                  <select id="cone-make" class="form-control" style="height: 54px; font-size: 1.05rem;" required>
+                    <option value="">-- Select Make --</option>
+                    <option value="NBC">NBC</option>
+                    <option value="KOYO">KOYO</option>
+                    <option value="TIMKEN">TIMKEN</option>
+                    <option value="SKF">SKF</option>
+                    <option value="FAG">FAG</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row" style="margin-top: 15px;">
+                <div class="form-group" style="flex: 1;">
+                  <label for="cone-mfg-month">Mfg Month (MM) *</label>
+                  <input type="number" id="cone-mfg-month" placeholder="01" min="1" max="12" class="form-control" style="height: 54px; font-size: 1.05rem;" required>
+                </div>
+                <div class="form-group" style="flex: 1;">
+                  <label for="cone-mfg-year">Mfg Year (YYYY) *</label>
+                  <input type="number" id="cone-mfg-year" placeholder="2024" min="1990" max="2035" class="form-control" style="height: 54px; font-size: 1.05rem;" required>
+                </div>
+              </div>
+
+              <!-- Decision Toggles -->
+              <div style="margin-top: 25px;">
+                <label style="display: block; margin-bottom: 10px; font-weight: 600;">Inspection Decision *</label>
+                <div class="status-toggle-group" data-comp="cone-inspect">
+                  <div class="decision-toggle-deck">
+                    <button type="button" class="btn-decision btn-accept-status toggle-btn ok active" id="btn-cone-accept" onclick="setConeInspectStatus('ok')">
+                      <i data-lucide="check-circle"></i> ACCEPT (REUSABLE)
+                    </button>
+                    <button type="button" class="btn-decision btn-reject-status toggle-btn defect" id="btn-cone-reject" onclick="setConeInspectStatus('defect')">
+                      <i data-lucide="x-circle"></i> REJECT (SCRAP)
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Rejection Reason Form UI -->
+                <div id="cone-rejection-ui" style="display: none; margin-top: 20px; padding: 15px; background: rgba(220, 38, 38, 0.1); border: 1px solid var(--danger); border-radius: 8px;">
+                  <label>Reason(s) for Rejection *</label>
+                  
+                  <div id="cone-reasons-container" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; margin-top: 8px;">
+                    <!-- Base Row -->
+                    <div class="reason-row" style="display: flex; gap: 10px; align-items: center;">
+                      <select class="form-control cone-reject-reason-select" style="flex: 1; height: 54px; font-size: 1.05rem;">
+                        <option value="">-- Select Reason --</option>
+                        <option value="Water mark/rusted">Water mark/rusted</option>
+                        <option value="Indentation">Indentation</option>
+                        <option value="Pitted/corrosion">Pitted/corrosion</option>
+                        <option value="Brinelling">Brinelling</option>
+                        <option value="Spalls/Flaking">Spalls/Flaking</option>
+                        <option value="Broken">Broken</option>
+                        <option value="Elect. Burn">Elect. Burn</option>
+                        <option value="Rollers wear">Rollers wear</option>
+                        <option value="Cage wear">Cage wear</option>
+                        <option value="Other">Other</option>
+                      </select>
+                      <button type="button" class="btn btn-secondary" id="btn-add-cone-reason" style="width: 50px; height: 54px; font-weight: bold; font-size: 1.2rem;">+</button>
+                    </div>
+                  </div>
+
+                  <div class="form-group" id="cone-reject-remarks-group">
+                    <label>Remarks (Required if 'Other' is selected)</label>
+                    <input type="text" id="cone-reject-remarks" class="form-control" placeholder="Enter specific remarks or workman observations..." style="height: 54px; font-size: 1.05rem;">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Save / Submit Button -->
+              <div id="cone-submit-container" style="margin-top: 25px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+                <button type="button" class="btn btn-success" id="btn-finalize-cone" style="width: 100%; height: 60px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; font-size: 1.15rem;">
+                  <i data-lucide="shield-check"></i> Finalize Cone Inspection
+                </button>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+        <section id="baker" class="page-section">
+          <div class="panel-card">
+            <div class="panel-header" style="flex-direction:column; align-items:flex-start; gap:6px;">
+              <span class="badge badge-info" style="font-size:0.75rem;">MODULE 2.5</span>
+              <h2 class="panel-title" style="font-size:1.25rem;"><i data-lucide="activity"></i> Baker Roundness Inspection & Cone Selection</h2>
+            </div>
+
+            <!-- Selection and Worker ID -->
+            <div class="form-row">
+              <div class="form-group" style="flex: 2;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                  <label style="margin-bottom: 0;">Select CTRB in Baker Roundness Queue *</label>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-baker-new-cup-toggle" style="height: 32px; padding: 0 12px; font-size: 0.8rem; min-height: unset; display: flex; align-items: center; gap: 4px;">
+                    <i data-lucide="plus-circle" style="width: 14px; height: 14px;"></i> Use New Cup
+                  </button>
+                </div>
+                <input type="text" id="baker-ctrb-search" placeholder="🔍 Type CTRB No. to filter queue..." style="margin-bottom: 6px; padding: 6px 10px; font-size: 0.82rem; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary); width: 100%;">
+                <input type="hidden" id="baker-ctrb-select" required>
+                <div class="toggle-grid select-toggle-deck" id="deck-baker-ctrb" data-input-id="baker-ctrb-select" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; max-height: 180px; overflow-y: auto; padding: 4px; border: 1px solid var(--border-color); border-radius: 8px; background: rgba(0,0,0,0.15);">
+                  <div style="padding: 10px; text-align: center; color: var(--text-muted); grid-column: 1 / -1;">No active jobs in queue.</div>
+                </div>
+              </div>
+              <div class="form-group" style="flex: 1;">
+                <label for="baker-worker-id">JE/SSE Inspector ID *</label>
+                <input type="text" id="baker-worker-id" placeholder="E.g., SSE-MALHOTRA" required style="height: 54px; font-size: 1.05rem;">
+              </div>
+            </div>
+
+            <!-- Collapsible Register New Cup Form -->
+            <div id="baker-new-cup-form-container" style="display: none; border: 1px dashed var(--accent-color); border-radius: 8px; padding: 15px; background: rgba(0, 188, 212, 0.03); margin-top: 15px; margin-bottom: 15px;">
+              <h3 style="margin-top: 0; margin-bottom: 12px; font-size: 0.95rem; color: var(--accent-color); display: flex; align-items: center; gap: 6px;">
+                <i data-lucide="plus-circle" style="width: 16px; height: 16px;"></i> Register New CTRB / Cup for Baker Test
+              </h3>
+              
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px;">
+                <div class="form-group">
+                  <label for="baker-new-make">Make *</label>
+                  <select id="baker-new-make" class="form-control" style="height: 44px; font-size: 0.92rem; background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 6px; padding: 0 10px; width: 100%;">
+                    <option value="">-- Select Make --</option>
+                    <option value="TIMKEN">TIMKEN</option>
+                    <option value="NBC">NBC</option>
+                    <option value="KOYO">KOYO</option>
+                    <option value="SKF">SKF</option>
+                    <option value="FAG">FAG</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="baker-new-month">Mfg Month *</label>
+                  <input type="number" id="baker-new-month" placeholder="MM" min="1" max="12" class="form-control" style="height: 44px; font-size: 0.92rem; background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 6px; padding: 0 10px; width: 100%;">
+                </div>
+
+                <div class="form-group">
+                  <label for="baker-new-year">Mfg Year *</label>
+                  <input type="number" id="baker-new-year" placeholder="YYYY" min="1990" max="2035" class="form-control" style="height: 44px; font-size: 0.92rem; background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 6px; padding: 0 10px; width: 100%;">
+                </div>
+
+                <div class="form-group">
+                  <label for="baker-new-serial">Serial No *</label>
+                  <input type="text" id="baker-new-serial" placeholder="E.g., 678567" class="form-control" style="height: 44px; font-size: 0.92rem; background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 6px; padding: 0 10px; width: 100%;">
+                </div>
+
+                <div class="form-group">
+                  <label for="baker-new-class">Bearing Class *</label>
+                  <select id="baker-new-class" class="form-control" style="height: 44px; font-size: 0.92rem; background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 6px; padding: 0 10px; width: 100%;">
+                    <option value="E">Class E</option>
+                    <option value="K">Class K</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 15px;">
+                <button type="button" class="btn btn-secondary" id="btn-baker-new-cup-cancel" style="height: 38px; min-height: unset; padding: 0 16px; font-size: 0.85rem;">Cancel</button>
+                <button type="button" class="btn btn-primary" id="btn-baker-new-cup-submit" style="height: 38px; min-height: unset; padding: 0 16px; font-size: 0.85rem;">Register & Start Test</button>
+              </div>
+            </div>
+
+            <!-- Active Job Info Card -->
+            <div id="baker-job-info-card" class="info-box" style="display: none; background: rgba(59, 130, 246, 0.05); border: 1px solid rgba(59, 130, 246, 0.2); margin-top: 15px; margin-bottom: 15px; padding: 12px 16px; border-radius: 8px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px; margin-bottom: 8px;">
+                <span id="baker-info-id-job" style="font-weight: 700; font-size: 1.1rem; color: var(--text-primary);">--</span>
+                <span class="badge badge-info" style="font-size: 0.68rem; font-weight: 700;">BAKER STAGE</span>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; font-size: 0.82rem; color: var(--text-secondary);">
+                <div><strong>Make:</strong> <span id="baker-info-make">--</span></div>
+                <div><strong>Mfg Month/Year:</strong> <span id="baker-info-mfg">--</span></div>
+                <div><strong>Bearing Class:</strong> <span id="baker-info-class">--</span></div>
+                <div><strong>Purpose:</strong> <span id="baker-info-purpose">--</span></div>
+                <div><strong>Receipt Date:</strong> <span id="baker-info-receipt">--</span></div>
+                <div><strong>Visual Inspection:</strong> <span id="baker-info-visual-status" class="text-success">--</span></div>
+              </div>
+            </div>
+
+            <!-- Baker Stepper Wizard Container -->
+            <div id="baker-wizard-wrapper" style="display: none;">
+              <!-- Progress Indicator -->
+              <div style="margin-bottom: 20px;">
+                <div style="height: 6px; background: rgba(255,255,255,0.05); border-radius: 3px; overflow: hidden; margin-bottom: 10px;">
+                  <div id="baker-progress-fill" style="width: 25%; height: 100%; background: var(--accent-color); transition: width 0.3s ease;"></div>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px;">
+                  <span id="bstep-lbl-1" style="font-weight: 600; color: var(--accent-color);">1. Cup Roundness</span>
+                  <span id="bstep-lbl-2" style="color: var(--text-secondary);">2. Cone Position 1</span>
+                  <span id="bstep-lbl-3" style="color: var(--text-secondary);">3. Cone Position 2</span>
+                  <span id="bstep-lbl-4" style="color: var(--text-secondary);">4. Final Review</span>
+                </div>
+              </div>
+
+              <!-- STEP 1: Cup Roundness -->
+              <div class="b-wizard-step" id="bwizard-step-1">
+                <div class="checklist-card">
+                  <h3>Cup Baker Roundness Inspection</h3>
+                  <div style="margin-bottom: 15px; font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5;">
+                    Place the original CTRB Outer Ring (Cup) on the Baker machine and evaluate roundness.
+                  </div>
+                  
+                  <input type="hidden" id="baker-cup-source" value="Original">
+
+                  <div class="component-status-row" style="margin-bottom: 15px;">
+                    <span class="component-name">Cup Roundness Decision</span>
+                    <div class="status-toggle-group" id="baker-cup-status-group">
+                      <button type="button" class="toggle-btn ok" id="btn-bcup-pass" onclick="setBakerCupStatus('passed')">PASS</button>
+                      <button type="button" class="toggle-btn defect" id="btn-bcup-reject" onclick="setBakerCupStatus('rejected')">REJECT</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                  <button type="button" class="btn btn-primary" id="btn-bnext-1" style="flex: 1; height: 50px;">
+                    Proceed to Cone Selection <i data-lucide="arrow-right"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- STEP 2: Cone Position 1 -->
+              <div class="b-wizard-step" id="bwizard-step-2" style="display: none;">
+                <div class="checklist-card">
+                  <h3>Cone Position 1 Selection</h3>
+                  <div style="margin-bottom: 15px; font-size: 0.85rem; color: var(--text-secondary);">
+                    Allowed Mfg Date Range (±5 Years / 60 Months from Cup):<br>
+                    <strong style="color: var(--accent-color); font-size: 0.95rem;" id="baker-cone1-allowed-range">--</strong>
+                  </div>
+
+                  <div class="form-group" style="margin-bottom: 15px;">
+                    <label>Cone 1 Component Source *</label>
+                    <input type="hidden" id="cone1-source" required>
+                    <div class="toggle-grid" data-input-id="cone1-source" style="grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                      <button type="button" class="btn-toggle" data-value="New">New</button>
+                      <button type="button" class="btn-toggle" data-value="Refurbished">Refurbished</button>
+                    </div>
+                  </div>
+
+                  <!-- Refurbished Cone Inputs -->
+                  <div id="cone1-refurbished-inputs" style="display: none; margin-bottom: 15px;">
+                    <div class="form-group" style="margin-bottom: 12px;">
+                      <label for="cone1-refurbished-select">Select Passed Cone from Inspection *</label>
+                      <select id="cone1-refurbished-select" class="form-control" style="height: 54px; font-size: 1.05rem; background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 6px; padding: 0 10px; width: 100%;">
+                        <option value="">-- Select Passed Cone --</option>
+                      </select>
+                    </div>
+                    <div id="cone1-refurbished-info" style="display: none; margin-top: 10px; padding: 10px; border-radius: 6px; border: 1px dashed rgba(255,255,255,0.15); background: rgba(0,0,0,0.1); font-size: 0.88rem; color: var(--text-secondary);">
+                    </div>
+                  </div>
+
+                  <!-- New Cone Inputs Container -->
+                  <div id="cone1-new-inputs" style="display: none;">
+                    <div class="form-group" style="margin-bottom: 15px;">
+                      <label for="cone1-make">Cone 1 Make *</label>
+                      <select id="cone1-make" class="form-control" style="height: 54px; font-size: 1.05rem; background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 6px; padding: 0 10px; width: 100%;">
+                        <option value="">-- Select Make --</option>
+                        <option value="TIMKEN">TIMKEN</option>
+                        <option value="NBC">NBC</option>
+                        <option value="NEI">NEI</option>
+                        <option value="SKF">SKF</option>
+                        <option value="FAG">FAG</option>
+                        <option value="KOYO">KOYO</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </div>
+
+                    <div class="form-row" style="margin-bottom: 16px;">
+                      <div class="form-group" style="width: 100%;">
+                        <label>Cone 1 Mfg Month *</label>
+                        <input type="hidden" id="cone1-mfg-month">
+                        <div class="toggle-grid" data-input-id="cone1-mfg-month" style="grid-template-columns: repeat(4, 1fr); gap: 10px;">
+                          <button type="button" class="btn-toggle" data-value="1">01</button>
+                          <button type="button" class="btn-toggle" data-value="2">02</button>
+                          <button type="button" class="btn-toggle" data-value="3">03</button>
+                          <button type="button" class="btn-toggle" data-value="4">04</button>
+                          <button type="button" class="btn-toggle" data-value="5">05</button>
+                          <button type="button" class="btn-toggle" data-value="6">06</button>
+                          <button type="button" class="btn-toggle" data-value="7">07</button>
+                          <button type="button" class="btn-toggle" data-value="8">08</button>
+                          <button type="button" class="btn-toggle" data-value="9">09</button>
+                          <button type="button" class="btn-toggle" data-value="10">10</button>
+                          <button type="button" class="btn-toggle" data-value="11">11</button>
+                          <button type="button" class="btn-toggle" data-value="12">12</button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="form-row" style="margin-bottom: 16px;">
+                      <div class="form-group" style="width: 100%;">
+                        <label for="cone1-mfg-year">Cone 1 Mfg Year *</label>
+                        <div class="stepper-container">
+                          <button type="button" class="btn-stepper minus">-</button>
+                          <input type="number" id="cone1-mfg-year" placeholder="YYYY" class="stepper-input" min="1990" max="2050" step="1" value="2024">
+                          <button type="button" class="btn-stepper plus">+</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+
+
+                  <!-- Compatibility Alert -->
+                  <div id="cone1-compat-alert" style="display: none; margin-top: 15px; padding: 12px; border-radius: 6px; font-size: 0.85rem; font-weight: 600;"></div>
+
+                  <!-- Baker Decision Row -->
+                  <div id="cone1-baker-decision-row" style="display: none; margin-top: 20px; border-top: 1px dashed var(--border-color); padding-top: 15px;">
+                    <div class="component-status-row">
+                      <span class="component-name">Candidate Cone 1 Baker Test</span>
+                      <div class="status-toggle-group">
+                        <button type="button" class="toggle-btn ok" id="btn-bcone1-pass" onclick="setBakerConeStatus(1, 'passed')">BAKER PASS</button>
+                        <button type="button" class="toggle-btn defect" id="btn-bcone1-reject" onclick="setBakerConeStatus(1, 'rejected')">BAKER REJECT</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+
+
+                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                  <button type="button" class="btn btn-secondary" id="btn-bback-2" style="flex: 1; height: 50px;">
+                    <i data-lucide="arrow-left"></i> Back to Step 1
+                  </button>
+                  <button type="button" class="btn btn-primary" id="btn-bnext-2" style="flex: 2; height: 50px;" disabled>
+                    Next: Position 2 <i data-lucide="arrow-right"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- STEP 3: Cone Position 2 -->
+              <div class="b-wizard-step" id="bwizard-step-3" style="display: none;">
+                <div class="checklist-card">
+                  <h3>Cone Position 2 Selection</h3>
+                  <div style="margin-bottom: 15px; font-size: 0.85rem; color: var(--text-secondary);">
+                    Allowed Mfg Date Range (±5 Years / 60 Months from Cup):<br>
+                    <strong style="color: var(--accent-color); font-size: 0.95rem;" id="baker-cone2-allowed-range">--</strong>
+                  </div>
+
+                  <div class="form-group" style="margin-bottom: 15px;">
+                    <label>Cone 2 Component Source *</label>
+                    <input type="hidden" id="cone2-source" required>
+                    <div class="toggle-grid" data-input-id="cone2-source" style="grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                      <button type="button" class="btn-toggle" data-value="New">New</button>
+                      <button type="button" class="btn-toggle" data-value="Refurbished">Refurbished</button>
+                    </div>
+                  </div>
+
+                  <!-- Refurbished Cone Inputs -->
+                  <div id="cone2-refurbished-inputs" style="display: none; margin-bottom: 15px;">
+                    <div class="form-group" style="margin-bottom: 12px;">
+                      <label for="cone2-refurbished-select">Select Passed Cone from Inspection *</label>
+                      <select id="cone2-refurbished-select" class="form-control" style="height: 54px; font-size: 1.05rem; background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 6px; padding: 0 10px; width: 100%;">
+                        <option value="">-- Select Passed Cone --</option>
+                      </select>
+                    </div>
+                    <div id="cone2-refurbished-info" style="display: none; margin-top: 10px; padding: 10px; border-radius: 6px; border: 1px dashed rgba(255,255,255,0.15); background: rgba(0,0,0,0.1); font-size: 0.88rem; color: var(--text-secondary);">
+                    </div>
+                  </div>
+
+                  <!-- New Cone Inputs Container -->
+                  <div id="cone2-new-inputs" style="display: none;">
+                    <div class="form-group" style="margin-bottom: 15px;">
+                      <label for="cone2-make">Cone 2 Make *</label>
+                      <select id="cone2-make" class="form-control" style="height: 54px; font-size: 1.05rem; background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 6px; padding: 0 10px; width: 100%;">
+                        <option value="">-- Select Make --</option>
+                        <option value="TIMKEN">TIMKEN</option>
+                        <option value="NBC">NBC</option>
+                        <option value="NEI">NEI</option>
+                        <option value="SKF">SKF</option>
+                        <option value="FAG">FAG</option>
+                        <option value="KOYO">KOYO</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </div>
+
+                    <div class="form-row" style="margin-bottom: 16px;">
+                      <div class="form-group" style="width: 100%;">
+                        <label>Cone 2 Mfg Month *</label>
+                        <input type="hidden" id="cone2-mfg-month">
+                        <div class="toggle-grid" data-input-id="cone2-mfg-month" style="grid-template-columns: repeat(4, 1fr); gap: 10px;">
+                          <button type="button" class="btn-toggle" data-value="1">01</button>
+                          <button type="button" class="btn-toggle" data-value="2">02</button>
+                          <button type="button" class="btn-toggle" data-value="3">03</button>
+                          <button type="button" class="btn-toggle" data-value="4">04</button>
+                          <button type="button" class="btn-toggle" data-value="5">05</button>
+                          <button type="button" class="btn-toggle" data-value="6">06</button>
+                          <button type="button" class="btn-toggle" data-value="7">07</button>
+                          <button type="button" class="btn-toggle" data-value="8">08</button>
+                          <button type="button" class="btn-toggle" data-value="9">09</button>
+                          <button type="button" class="btn-toggle" data-value="10">10</button>
+                          <button type="button" class="btn-toggle" data-value="11">11</button>
+                          <button type="button" class="btn-toggle" data-value="12">12</button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="form-row" style="margin-bottom: 16px;">
+                      <div class="form-group" style="width: 100%;">
+                        <label for="cone2-mfg-year">Cone 2 Mfg Year *</label>
+                        <div class="stepper-container">
+                          <button type="button" class="btn-stepper minus">-</button>
+                          <input type="number" id="cone2-mfg-year" placeholder="YYYY" class="stepper-input" min="1990" max="2050" step="1" value="2024">
+                          <button type="button" class="btn-stepper plus">+</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+
+
+                  <!-- Compatibility Alert -->
+                  <div id="cone2-compat-alert" style="display: none; margin-top: 15px; padding: 12px; border-radius: 6px; font-size: 0.85rem; font-weight: 600;"></div>
+
+                  <!-- Baker Decision Row -->
+                  <div id="cone2-baker-decision-row" style="display: none; margin-top: 20px; border-top: 1px dashed var(--border-color); padding-top: 15px;">
+                    <div class="component-status-row">
+                      <span class="component-name">Candidate Cone 2 Baker Test</span>
+                      <div class="status-toggle-group">
+                        <button type="button" class="toggle-btn ok" id="btn-bcone2-pass" onclick="setBakerConeStatus(2, 'passed')">BAKER PASS</button>
+                        <button type="button" class="toggle-btn defect" id="btn-bcone2-reject" onclick="setBakerConeStatus(2, 'rejected')">BAKER REJECT</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+
+
+                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                  <button type="button" class="btn btn-secondary" id="btn-bback-3" style="flex: 1; height: 50px;">
+                    <i data-lucide="arrow-left"></i> Back to Step 2
+                  </button>
+                  <button type="button" class="btn btn-primary" id="btn-bnext-3" style="flex: 2; height: 50px;" disabled>
+                    Next: Summary & Review <i data-lucide="arrow-right"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- STEP 4: Final Review -->
+              <div class="b-wizard-step" id="bwizard-step-4" style="display: none;">
+                <div class="checklist-card">
+                  <h3>Baker Inspection Summary</h3>
+                  <div style="display: flex; flex-direction: column; gap: 10px; font-size: 0.88rem; margin-top: 10px;">
+                    <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 6px;">
+                      <span>Cup Baker Status:</span>
+                      <span class="text-success" style="font-weight: 700;">PASS</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 6px;">
+                      <span>Cone 1 Assigned:</span>
+                      <strong id="summary-cone1-mfg">--</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 6px;">
+                      <span>Cone 2 Assigned:</span>
+                      <strong id="summary-cone2-mfg">--</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 6px;">
+                      <span>Cone Rejections logged:</span>
+                      <strong id="summary-cone-rejections" class="text-warning">0</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                  <button type="button" class="btn btn-secondary" id="btn-bback-4" style="flex: 1; height: 50px;">
+                    <i data-lucide="arrow-left"></i> Back to Step 3
+                  </button>
+                  <button type="button" class="btn btn-success" id="btn-bsubmit" style="flex: 2; height: 50px;">
+                    <i data-lucide="shield-check"></i> Complete Baker Inspection
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. DIMENSION CHECK SECTION (R/CTRB/OVERHAUL/01 SHEET) -->
+        <section id="dimensions" class="page-section">
+          <div class="panel-card">
+            <div class="panel-header" style="flex-direction:column; align-items:flex-start; gap:6px;">
+              <span class="badge badge-info" style="font-size:0.75rem;">FORM R/CTRB/OVERHAUL/01</span>
+              <h2 class="panel-title" style="font-size:1.25rem;"><i data-lucide="file-spreadsheet"></i> Details of Inspection and Assembly of CTRB</h2>
+            </div>
+
+            <!-- Selection and Worker ID -->
+            <div class="form-row">
+              <div class="form-group" style="flex: 2;">
+                <label>Select CTRB in Dimension Check Queue *</label>
+                <input type="text" id="dimension-ctrb-search" placeholder="🔍 Type CTRB No. to filter queue..." style="margin-bottom: 6px; padding: 6px 10px; font-size: 0.82rem; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary); width: 100%;">
+                <input type="hidden" id="dimension-ctrb-select" required>
+                <div class="toggle-grid select-toggle-deck" id="deck-dimension-ctrb" data-input-id="dimension-ctrb-select" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; max-height: 180px; overflow-y: auto; padding: 4px; border: 1px solid var(--border-color); border-radius: 8px; background: rgba(0,0,0,0.15);">
+                  <div style="padding: 10px; text-align: center; color: var(--text-muted); grid-column: 1 / -1;">No active jobs in queue.</div>
+                </div>
+              </div>
+              <div class="form-group" style="flex: 1;">
+                <label for="dimension-worker-id">JE/SSE Inspector ID (Sign-off Supervisor) *</label>
+                <input type="text" id="dimension-worker-id" placeholder="E.g., WRK-305" required style="height: 54px; font-size: 1.05rem;">
+              </div>
+            </div>
+
+            <div id="dimension-inputs-wrapper" style="display: none;">
+              <!-- Measurement Form Inputs -->
+              <form id="dimension-form">
+                
+                <!-- Baker Automated Readings Box -->
+                <div id="baker-automated-readings-box" style="display:none; background:rgba(16, 185, 129, 0.05); border:1px solid rgba(16, 185, 129, 0.2); border-radius:8px; padding:12px 16px; margin-bottom:20px;">
+                  <h4 style="margin:0 0 8px; font-size:0.85rem; font-weight:600; color:var(--success); display:flex; align-items:center; gap:6px;">
+                    <i data-lucide="cpu" style="width:16px; height:16px;"></i> Baker Machine Measurements Linked
+                  </h4>
+                  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap:10px; font-size:0.75rem;">
+                    <div>Cup CB-1 / CB-2: <strong id="auto-baker-cup-cb">-- / --</strong> mm</div>
+                    <div>Cup OD-1 / OD-2: <strong id="auto-baker-cup-od">-- / --</strong> mm</div>
+                    <div>Cone-1 Bore ID: <strong id="auto-baker-cone1-bore">--</strong> mm</div>
+                    <div>Cone-2 Bore ID: <strong id="auto-baker-cone2-bore">--</strong> mm</div>
+                  </div>
+                  <div style="font-size:0.7rem; color:var(--text-secondary); margin-top:8px; font-style:italic;">
+                    ✅ Status select dropdowns have been pre-filled automatically based on machine tolerances.
+                  </div>
+                </div>
+
+                <!-- SECTION 1: CUP MEASUREMENTS & VISUAL (L/R) -->
+                <div style="background-color: var(--bg-secondary); padding: 20px; border-radius: 8px; margin-bottom: 24px; border: 1px solid var(--border-color);">
+                  <h4 style="margin-bottom: 16px; font-weight: 600; font-size: 0.95rem; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; color: var(--text-secondary);">
+                    Cup Inspections (L & R Sides Status)
+                  </h4>
+                  
+                  <div class="form-row">
+                    <!-- OD -->
+                    <div class="form-group">
+                      <label>Cup OD Status (in mm) * <span id="lbl-cup-od" style="color:var(--text-muted);">(Min 220.345)</span></label>
+                      <input type="hidden" id="sheet-cup-od-status" required>
+                      <div class="toggle-grid" data-input-id="sheet-cup-od-status" style="grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                        <button type="button" class="btn-toggle" data-value="Accept">Accept</button>
+                        <button type="button" class="btn-toggle" data-value="Reject">Reject</button>
+                      </div>
+                    </div>
+                    <!-- C.Bore -->
+                    <div class="form-group">
+                      <label>Cup C.Bore (CB) Status (in mm) * <span id="lbl-cup-cb" style="color:var(--text-muted);">(209.423 - 209.677)</span></label>
+                      <input type="hidden" id="sheet-cup-cb-status" required>
+                      <div class="toggle-grid" data-input-id="sheet-cup-cb-status" style="grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                        <button type="button" class="btn-toggle" data-value="Accept">Accept</button>
+                        <button type="button" class="btn-toggle" data-value="Reject">Reject</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- SECTION 2: CONE MEASUREMENTS & DEFECTS -->
+                <div style="background-color: var(--bg-secondary); padding: 20px; border-radius: 8px; margin-bottom: 24px; border: 1px solid var(--border-color);">
+                  <h4 style="margin-bottom: 16px; font-weight: 600; font-size: 0.95rem; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; color: var(--text-secondary);">
+                    Inner Ring (Cone) Clearance Status (Cl 8.5.2)
+                  </h4>
+                  
+                  <div class="form-row">
+                    <!-- Cone Bore L -->
+                    <div class="form-group">
+                      <label>Cone Position 1 Bore ID (in mm) * <span id="lbl-cone-bore-l" style="color:var(--text-muted);">(Max 144.488)</span></label>
+                      <input type="hidden" id="sheet-cone-bore-l-status" required>
+                      <div class="toggle-grid" data-input-id="sheet-cone-bore-l-status" style="grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                        <button type="button" class="btn-toggle" data-value="Accept">Accept</button>
+                        <button type="button" class="btn-toggle" data-value="Reject">Reject</button>
+                      </div>
+                    </div>
+                    <!-- Cone Bore R -->
+                    <div class="form-group">
+                      <label>Cone Position 2 Bore ID (in mm) * <span id="lbl-cone-bore-r" style="color:var(--text-muted);">(Max 144.488)</span></label>
+                      <input type="hidden" id="sheet-cone-bore-r-status" required>
+                      <div class="toggle-grid" data-input-id="sheet-cone-bore-r-status" style="grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                        <button type="button" class="btn-toggle" data-value="Accept">Accept</button>
+                        <button type="button" class="btn-toggle" data-value="Reject">Reject</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- SECTION 3: OTHER STRUCTURAL MEASUREMENTS (Seals, Spacer, Play, Grease) -->
+                <div style="background-color: var(--bg-secondary); padding: 20px; border-radius: 8px; margin-bottom: 24px; border: 1px solid var(--border-color);">
+                  <h4 style="margin-bottom: 16px; font-weight: 600; font-size: 0.95rem; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; color: var(--text-secondary);">
+                    Spacer, Seals, Grease Weight & Play Clearances Status
+                  </h4>
+                  
+                  <div class="form-row">
+                    <!-- Seal lip contact -->
+                    <div class="form-group">
+                      <label>Seal Wear Ring: Lip Contact Path * <small style="color:var(--text-muted);">(Max 0.13mm deep)</small></label>
+                      <input type="hidden" id="sheet-seal-ring-status" required>
+                      <div class="toggle-grid" data-input-id="sheet-seal-ring-status" style="grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                        <button type="button" class="btn-toggle" data-value="Accept">Accept (&lt; 0.13mm)</button>
+                        <button type="button" class="btn-toggle" data-value="Reject">Reject (&ge; 0.13mm)</button>
+                      </div>
+                    </div>
+                    <!-- Spacer parallelity -->
+                    <div class="form-group">
+                      <label>Spacer Parallelity Status * <small style="color:var(--text-muted);">(Max 0.025)</small></label>
+                      <input type="hidden" id="sheet-spacer-parallel-status" required>
+                      <div class="toggle-grid" data-input-id="sheet-spacer-parallel-status" style="grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                        <button type="button" class="btn-toggle" data-value="Accept">Accept</button>
+                        <button type="button" class="btn-toggle" data-value="Reject">Reject</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="form-row">
+                    <!-- Lateral play -->
+                    <div class="form-group" style="width: 100%;">
+                      <label>Device Type *</label>
+                      <input type="hidden" id="lateral-play-device" required>
+                      <div class="toggle-grid" data-input-id="lateral-play-device" style="grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                        <button type="button" class="btn-toggle" data-value="hand">Hand (0.51 - 0.66 mm)</button>
+                        <button type="button" class="btn-toggle" data-value="power">Power (0.58 - 0.74 mm)</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="form-row" style="margin-top: 10px;">
+                    <div class="form-group">
+                      <label for="sheet-play-value">Bench Lateral Play (in mm) * <span id="play-val-status" style="font-weight:600; margin-left:6px; font-size:0.75rem; border-radius:4px; padding:2px 6px;"></span></label>
+                      <div class="stepper-container">
+                        <button type="button" class="btn-stepper minus" data-step="-0.01">-</button>
+                        <input type="number" step="0.01" id="sheet-play-value" placeholder="E.g., 0.58" required class="stepper-input" value="0.58">
+                        <button type="button" class="btn-stepper plus" data-step="0.01">+</button>
+                      </div>
+                    </div>
+                    <!-- Grease weight -->
+                    <div class="form-group">
+                      <label for="sheet-grease-value">Weight of Grease (in grams) * <span id="lbl-grease-weight" style="color:var(--text-muted);">(390 ± 20 g)</span> <span id="grease-val-status" style="font-weight:600; margin-left:6px; font-size:0.75rem; border-radius:4px; padding:2px 6px;"></span></label>
+                      <div class="stepper-container">
+                        <button type="button" class="btn-stepper minus" data-step="-5">-</button>
+                        <input type="number" step="1" id="sheet-grease-value" placeholder="E.g., 390" required class="stepper-input" value="390">
+                        <button type="button" class="btn-stepper plus" data-step="5">+</button>
+                      </div>
+                    </div>
+                    <!-- Grease make -->
+                    <div class="form-group">
+                      <label for="grease-make">Grease Brand / Batch *</label>
+                      <input type="text" id="grease-make" placeholder="E.g., Servogem RR3 Batch A4" required>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- SECTION 4: SIGNATURES & SIGN-OFFS -->
+                <div style="background-color: var(--bg-secondary); padding: 20px; border-radius: 8px; margin-bottom: 24px; border: 1px solid var(--border-color);">
+                  <h4 style="margin-bottom: 16px; font-weight: 600; font-size: 0.95rem; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; color: var(--accent-color); text-transform:uppercase;">
+                    CTRB Overhaul Signatures & Sign-offs
+                  </h4>
+                  
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="sign-assembled">Assembled By *</label>
+                      <input type="text" id="sign-assembled" placeholder="Workman ID / Sign" required>
+                    </div>
+                    <div class="form-group">
+                      <label for="sign-cup-checked">Cup Checked By *</label>
+                      <input type="text" id="sign-cup-checked" placeholder="Workman ID / Sign" required>
+                    </div>
+                    <div class="form-group">
+                      <label for="sign-cone-checked">Cone Checked By *</label>
+                      <input type="text" id="sign-cone-checked" placeholder="Workman ID / Sign" required>
+                    </div>
+                    <div class="form-group">
+                      <label for="sign-gauging">Air/Elect. Gauging System *</label>
+                      <input type="text" id="sign-gauging" placeholder="Gauging Operator ID / Status" required>
+                    </div>
+                  </div>
+
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="sign-matching">Matching *</label>
+                      <input type="text" id="sign-matching" placeholder="Spacer Matcher ID" required>
+                    </div>
+                    <div class="form-group">
+                      <label for="sign-greasing">Greasing By *</label>
+                      <input type="text" id="sign-greasing" placeholder="Greaser ID / Sign" required>
+                    </div>
+                    <div class="form-group">
+                      <label for="sign-seal-press">G. Seal Press In By *</label>
+                      <input type="text" id="sign-seal-press" placeholder="Press Operator ID" required>
+                    </div>
+                    <div class="form-group">
+                      <label for="sign-sse-je">JE/SSE Approval *</label>
+                      <input type="text" id="sign-sse-je" placeholder="Supervisor Sign ID" required>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group full-width">
+                    <label for="sheet-remark">Inspection Remarks</label>
+                    <textarea id="sheet-remark" rows="2" placeholder="Write any specific checklist anomalies or notes..."></textarea>
+                  </div>
+                </div>
+
+                <div class="button-row">
+                  <button type="button" class="btn btn-secondary" onclick="resetForm('dimension-form')">Clear Form</button>
+                  <button type="submit" class="btn btn-primary">
+                    <i data-lucide="check-circle-2"></i> Save Dimensions & Verify
+                  </button>
+                </div>
+              </form>
+
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. MOUNTING SECTION (R/WS/BN-MNTG FOR E-CLASS) -->
+        <section id="mounting" class="page-section">
+          <div class="panel-card">
+            <div class="panel-header" style="flex-direction:column; align-items:flex-start; gap:4px;">
+              <span class="badge badge-info" style="font-size:0.75rem;">FORM R/WS/BN-MNTG</span>
+              <h2 class="panel-title" style="font-size:1.2rem;"><i data-lucide="disc"></i> Details of Mounting of CTRB E-CLASS</h2>
+            </div>
+
+            <form id="mounting-form">
+              <!-- General Fields -->
+              <div class="form-row" style="background:rgba(255,255,255,0.01); padding:16px; border-radius:8px; border:1px solid var(--border-color); margin-bottom:20px;">
+                <div class="form-group">
+                  <label for="mount-worker-id">Mounting Workman ID *</label>
+                  <input type="text" id="mount-worker-id" placeholder="E.g., WRK-551" required>
+                </div>
+                <div class="form-group">
+                  <label for="mount-wheel-no">Wheel Set Number * <span style="font-size:0.75rem; color:var(--accent-color);">(YY-Week-xxxx)</span></label>
+                  <input type="text" id="mount-wheel-no" placeholder="E.g., 06-26-0571" required>
+                </div>
+                <div class="form-group">
+                  <label for="mount-axle-no">Axle Number *</label>
+                  <input type="text" id="mount-axle-no" placeholder="E.g., AX-9842" required>
+                </div>
+                <div class="form-group">
+                  <label>Mounting Date</label>
+                  <input type="hidden" id="mount-date" required>
+                  <button type="button" class="btn-date-trigger" id="btn-trigger-mount-date" data-input-id="mount-date">📅 Select Date</button>
+                </div>
+              </div>
+
+              <!-- Side-by-side CTRB Mounting Details -->
+              <div class="mounting-setup">
+                <!-- Left Hand Side Parameters -->
+                <div class="ctrb-mount-card" style="flex:1;">
+                  <h3 style="border-bottom:1px solid var(--border-color); padding-bottom:8px; margin-bottom:14px; color:var(--accent-color); font-size:0.95rem; text-transform:uppercase;">
+                    Left-Hand Side CTRB
+                  </h3>
+                  
+                  <div class="form-group" style="margin-bottom:12px;">
+                    <label>Choose CTRB Number *</label>
+                    <input type="text" id="mount-left-ctrb-search" placeholder="🔍 Type CTRB No. to filter..." style="margin-bottom: 6px; padding: 6px 10px; font-size: 0.82rem; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary); width: 100%;">
+                    <input type="hidden" id="mount-ctrb-left" class="ctrb-select-dropdown" required>
+                    <div class="toggle-grid select-toggle-deck" id="deck-mount-ctrb-left" data-input-id="mount-ctrb-left" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; max-height: 180px; overflow-y: auto; padding: 4px; border: 1px solid var(--border-color); border-radius: 8px; background: rgba(0,0,0,0.15);">
+                      <div style="padding: 10px; text-align: center; color: var(--text-muted); grid-column: 1 / -1;">No active jobs in queue.</div>
+                    </div>
+                  </div>
+
+                  <div class="ctrb-selected-details" id="details-ctrb-left" style="display: none; margin-bottom:12px;">
+                    <!-- Filled dynamically -->
+                  </div>
+
+                  <div class="form-group" style="margin-bottom:10px;">
+                    <label for="mount-sd-l">Shoulder Dia (S.D.) (mm) * <br><small style="color:var(--text-muted);">(178.562 to 178.613 mm)</small></label>
+                    <input type="number" id="mount-sd-l" step="0.001" placeholder="Spec: 178.562 - 178.613" required inputmode="none">
+                  </div>
+
+                  <div class="form-group" style="margin-bottom:10px;">
+                    <label for="mount-jd1-l">Journal Dia - Point 1 (mm) * <br><small style="color:var(--text-muted);">(144.534 to 144.560 mm)</small></label>
+                    <div class="stepper-container">
+                      <button type="button" class="btn-stepper minus" data-step="-0.001">-</button>
+                      <input type="number" step="0.001" id="mount-jd1-l" placeholder="Spec: 144.534 - 144.560" required class="stepper-input" value="144.545" inputmode="none">
+                      <button type="button" class="btn-stepper plus" data-step="0.001">+</button>
+                    </div>
+                  </div>
+
+                  <div class="form-group" style="margin-bottom:10px;">
+                    <label for="mount-jd2-l">Journal Dia - Point 2 (mm) * <br><small style="color:var(--text-muted);">(144.534 to 144.560 mm)</small></label>
+                    <div class="stepper-container">
+                      <button type="button" class="btn-stepper minus" data-step="-0.001">-</button>
+                      <input type="number" step="0.001" id="mount-jd2-l" placeholder="Spec: 144.534 - 144.560" required class="stepper-input" value="144.545" inputmode="none">
+                      <button type="button" class="btn-stepper plus" data-step="0.001">+</button>
+                    </div>
+                  </div>
+
+                  <div class="form-group" style="margin-bottom:10px;">
+                    <label for="mount-jd3-l">Journal Dia - Point 3 (mm) * <br><small style="color:var(--text-muted);">(144.534 to 144.560 mm)</small></label>
+                    <div class="stepper-container">
+                      <button type="button" class="btn-stepper minus" data-step="-0.001">-</button>
+                      <input type="number" step="0.001" id="mount-jd3-l" placeholder="Spec: 144.534 - 144.560" required class="stepper-input" value="144.545" inputmode="none">
+                      <button type="button" class="btn-stepper plus" data-step="0.001">+</button>
+                    </div>
+                  </div>
+
+                  <div class="form-group" style="margin-bottom:10px;">
+                    <label for="mount-press-l">Mounting Pressure (Tons) * <br><small style="color:var(--text-muted);">(50 ± 5 Tons)</small></label>
+                    <div class="stepper-container">
+                      <button type="button" class="btn-stepper minus" data-step="-1">-</button>
+                      <input type="number" id="mount-press-l" placeholder="Spec: 45 - 55 Tons" required class="stepper-input" value="50">
+                      <button type="button" class="btn-stepper plus" data-step="1">+</button>
+                    </div>
+                  </div>
+
+                  <div class="form-group" style="margin-bottom:10px;">
+                    <label for="mount-play-l">Mounted Lateral Play (mm) * <br><small style="color:var(--text-muted);">(0.03 to 0.38 mm)</small></label>
+                    <div class="stepper-container">
+                      <button type="button" class="btn-stepper minus" data-step="-0.01">-</button>
+                      <input type="number" step="0.01" id="mount-play-l" placeholder="Spec: 0.03 - 0.38 mm" required class="stepper-input" value="0.10">
+                      <button type="button" class="btn-stepper plus" data-step="0.01">+</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Right Hand Side Parameters -->
+                <div class="ctrb-mount-card" style="flex:1;">
+                  <h3 style="border-bottom:1px solid var(--border-color); padding-bottom:8px; margin-bottom:14px; color:var(--accent-color); font-size:0.95rem; text-transform:uppercase;">
+                    Right-Hand Side CTRB
+                  </h3>
+                  
+                  <div class="form-group" style="margin-bottom:12px;">
+                    <label>Choose CTRB Number *</label>
+                    <input type="text" id="mount-right-ctrb-search" placeholder="🔍 Type CTRB No. to filter..." style="margin-bottom: 6px; padding: 6px 10px; font-size: 0.82rem; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary); width: 100%;">
+                    <input type="hidden" id="mount-ctrb-right" class="ctrb-select-dropdown" required>
+                    <div class="toggle-grid select-toggle-deck" id="deck-mount-ctrb-right" data-input-id="mount-ctrb-right" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; max-height: 180px; overflow-y: auto; padding: 4px; border: 1px solid var(--border-color); border-radius: 8px; background: rgba(0,0,0,0.15);">
+                      <div style="padding: 10px; text-align: center; color: var(--text-muted); grid-column: 1 / -1;">No active jobs in queue.</div>
+                    </div>
+                  </div>
+
+                  <div class="ctrb-selected-details" id="details-ctrb-right" style="display: none; margin-bottom:12px;">
+                    <!-- Filled dynamically -->
+                  </div>
+
+                  <div class="form-group" style="margin-bottom:10px;">
+                    <label for="mount-sd-r">Shoulder Dia (S.D.) (mm) * <br><small style="color:var(--text-muted);">(178.562 to 178.613 mm)</small></label>
+                    <input type="number" id="mount-sd-r" step="0.001" placeholder="Spec: 178.562 - 178.613" required inputmode="none">
+                  </div>
+
+                  <div class="form-group" style="margin-bottom:10px;">
+                    <label for="mount-jd1-r">Journal Dia - Point 1 (mm) * <br><small style="color:var(--text-muted);">(144.534 to 144.560 mm)</small></label>
+                    <div class="stepper-container">
+                      <button type="button" class="btn-stepper minus" data-step="-0.001">-</button>
+                      <input type="number" step="0.001" id="mount-jd1-r" placeholder="Spec: 144.534 - 144.560" required class="stepper-input" value="144.545" inputmode="none">
+                      <button type="button" class="btn-stepper plus" data-step="0.001">+</button>
+                    </div>
+                  </div>
+
+                  <div class="form-group" style="margin-bottom:10px;">
+                    <label for="mount-jd2-r">Journal Dia - Point 2 (mm) * <br><small style="color:var(--text-muted);">(144.534 to 144.560 mm)</small></label>
+                    <div class="stepper-container">
+                      <button type="button" class="btn-stepper minus" data-step="-0.001">-</button>
+                      <input type="number" step="0.001" id="mount-jd2-r" placeholder="Spec: 144.534 - 144.560" required class="stepper-input" value="144.545" inputmode="none">
+                      <button type="button" class="btn-stepper plus" data-step="0.001">+</button>
+                    </div>
+                  </div>
+
+                  <div class="form-group" style="margin-bottom:10px;">
+                    <label for="mount-jd3-r">Journal Dia - Point 3 (mm) * <br><small style="color:var(--text-muted);">(144.534 to 144.560 mm)</small></label>
+                    <div class="stepper-container">
+                      <button type="button" class="btn-stepper minus" data-step="-0.001">-</button>
+                      <input type="number" step="0.001" id="mount-jd3-r" placeholder="Spec: 144.534 - 144.560" required class="stepper-input" value="144.545" inputmode="none">
+                      <button type="button" class="btn-stepper plus" data-step="0.001">+</button>
+                    </div>
+                  </div>
+
+                  <div class="form-group" style="margin-bottom:10px;">
+                    <label for="mount-press-r">Mounting Pressure (Tons) * <br><small style="color:var(--text-muted);">(50 ± 5 Tons)</small></label>
+                    <div class="stepper-container">
+                      <button type="button" class="btn-stepper minus" data-step="-1">-</button>
+                      <input type="number" id="mount-press-r" placeholder="Spec: 45 - 55 Tons" required class="stepper-input" value="50">
+                      <button type="button" class="btn-stepper plus" data-step="1">+</button>
+                    </div>
+                  </div>
+
+                  <div class="form-group" style="margin-bottom:10px;">
+                    <label for="mount-play-r">Mounted Lateral Play (mm) * <br><small style="color:var(--text-muted);">(0.03 to 0.38 mm)</small></label>
+                    <div class="stepper-container">
+                      <button type="button" class="btn-stepper minus" data-step="-0.01">-</button>
+                      <input type="number" step="0.01" id="mount-play-r" placeholder="Spec: 0.03 - 0.38 mm" required class="stepper-input" value="0.10">
+                      <button type="button" class="btn-stepper plus" data-step="0.01">+</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-row" style="margin-top:20px;">
+                <div class="form-group full-width">
+                  <label for="mount-operator">Mounting Operator Signature / Remarks</label>
+                  <input type="text" id="mount-operator" placeholder="Enter initials & general assembly notes...">
+                </div>
+              </div>
+
+              <div class="button-row">
+                <button type="button" class="btn btn-secondary" onclick="resetForm('mounting-form')">Clear</button>
+                <button type="submit" class="btn btn-success">
+                  <i data-lucide="save"></i> Mount Wheel & Save R-MNTG Record
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+
+        <!-- 6. TRACKING & DIAGNOSTICS SECTION -->
+        <section id="tracking" class="page-section">
+          <!-- Hot Axle Action Card -->
+          <div class="panel-card" style="margin-bottom: 24px; border-color: rgba(239, 68, 68, 0.15);">
+            <div class="panel-header">
+              <h2 class="panel-title" style="color: #f87171;"><i data-lucide="flame"></i> Diagnose / Report Hot Axle</h2>
+            </div>
+            <div class="form-row">
+              <div class="form-group" style="flex: 2;">
+                <label for="diagnose-wheel-no">Search Mounted Wheel Number for Tracking</label>
+                <input type="text" id="diagnose-wheel-no" placeholder="Enter wheel number (e.g., W-9051)">
+              </div>
+              <div class="form-group" style="flex: 1; align-items: flex-start; justify-content: flex-end;">
+                <button class="btn btn-danger" style="width: 100%;" onclick="triggerHotAxleTrace()">
+                  <i data-lucide="shield-alert"></i> Track & Investigate
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabs: CTRB search or Wheel Search -->
+          <div class="panel-card">
+            <div class="tabs-header">
+              <button class="tab-link active" onclick="switchTrackingTab('ctrb-tab', event)">CTRB History Search</button>
+              <button class="tab-link" onclick="switchTrackingTab('wheel-tab', event)">Wheel Assembly Records</button>
+            </div>
+
+            <!-- Tab 1: CTRB Search -->
+            <div id="ctrb-tab" class="tab-content" style="display: block;">
+              <div class="search-box-container">
+                <input type="text" id="search-ctrb-input" list="ctrb-search-suggestions" placeholder="Enter CTRB Serial Number...">
+                <datalist id="ctrb-search-suggestions"></datalist>
+                <button class="btn btn-primary" onclick="searchCTRB()">Search CTRB</button>
+              </div>
+              
+              <div id="ctrb-search-result" style="display: none;">
+                <!-- Result dynamically rendered here -->
+              </div>
+            </div>
+
+            <!-- Tab 2: Wheel Search -->
+            <div id="wheel-tab" class="tab-content" style="display: none;">
+              <div class="search-box-container">
+                <input type="text" id="search-wheel-input" placeholder="Enter Wheel / Axle Number...">
+                <button class="btn btn-primary" onclick="searchWheel()">Search Wheel</button>
+              </div>
+
+              <div id="wheel-search-result" style="display: none;">
+                <!-- Result dynamically rendered here -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. REJECTIONS LOG SECTION -->
+        <section id="rejections" class="page-section">
+          <div class="panel-card">
+            <div class="panel-header">
+              <h2 class="panel-title"><i data-lucide="line-chart"></i> Rejections Analytics & Consumables Log</h2>
+              <button class="btn btn-secondary btn-sm" onclick="clearRejectionLogs()">
+                <i data-lucide="trash" style="width:14px; height:14px;"></i> Clear Logs
+              </button>
+            </div>
+            
+            <div class="info-box" style="margin-bottom: 20px;">
+              This dashboard provides visual analytics of discarded components alongside mandatory replacement parts and grease logs for successfully completed CTRB overhauls.
+            </div>
+
+            <!-- Tiered Analytics Grid -->
+            <!-- 1. Consumables Section (Top) -->
+            <div class="analytics-consumables-grid" style="margin-bottom: 24px;">
+              <div class="analytics-card card-blue">
+                <div class="analytics-card-header">
+                  <i data-lucide="package-check" class="card-icon"></i>
+                  <span>Must-Change Parts Replaced</span>
+                </div>
+                <div class="analytics-card-value" id="stats-must-change-total">0</div>
+                <div class="analytics-card-sub" id="stats-must-change-breakdown">
+                  Seals: 0 | Cap Screws: 0 | Plates: 0
+                </div>
+              </div>
+
+              <div class="analytics-card card-cyan">
+                <div class="analytics-card-header">
+                  <i data-lucide="droplet" class="card-icon"></i>
+                  <span>Grease Consumed (Success Overhauls)</span>
+                </div>
+                <div class="analytics-card-value" id="stats-grease-total">0 g</div>
+                <button type="button" class="btn btn-primary btn-sm" style="margin-top: 10px; width: 100%; height: 36px; min-height: unset; padding: 0;" onclick="openGreaseLogModal()">
+                  <i data-lucide="list" style="width:14px; height:14px; margin-right:6px;"></i> View Grease Logs
+                </button>
+              </div>
+
+              <div class="analytics-card card-purple">
+                <div class="analytics-card-header">
+                  <i data-lucide="package" class="card-icon"></i>
+                  <span>Cones Assembled (Baker Phase)</span>
+                </div>
+                <div class="analytics-card-value" id="stats-cones-total">0</div>
+                <div class="analytics-card-sub" id="stats-cones-breakdown">
+                  New: 0 | Refurbished: 0
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. Component Rejections Grid (Bottom) -->
+            <h3 style="font-size: 0.95rem; font-weight: 600; margin-bottom: 12px; color: var(--text-primary);">Discarded Components (Click to Drill-Down)</h3>
+            <div class="rejections-components-grid">
+              <button type="button" class="component-analytics-card" onclick="openComponentDetailModal('Cup')">
+                <span class="component-card-title">Outer Ring (Cup)</span>
+                <span class="component-card-count badge badge-danger" id="count-rej-cup">0</span>
+              </button>
+              <button type="button" class="component-analytics-card" onclick="openComponentDetailModal('Cone')">
+                <span class="component-card-title">Cone Assembly</span>
+                <span class="component-card-count badge badge-danger" id="count-rej-cone">0</span>
+              </button>
+              <button type="button" class="component-analytics-card" onclick="openComponentDetailModal('Spacer')">
+                <span class="component-card-title">Spacer</span>
+                <span class="component-card-count badge badge-danger" id="count-rej-spacer">0</span>
+              </button>
+              <button type="button" class="component-analytics-card" onclick="openComponentDetailModal('Backing Ring')">
+                <span class="component-card-title">Backing Ring</span>
+                <span class="component-card-count badge badge-danger" id="count-rej-br">0</span>
+              </button>
+              <button type="button" class="component-analytics-card" onclick="openComponentDetailModal('End Cap')">
+                <span class="component-card-title">End Cap</span>
+                <span class="component-card-count badge badge-danger" id="count-rej-endcap">0</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- CTRB Lifecycle Section -->
+        <section id="ctrb-lifecycle" class="page-section">
+          <div class="dashboard-details-grid">
+            <!-- Left panel: Register CTRB -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <h2 class="panel-title">
+                  <i data-lucide="plus-circle"></i> CTRB Registration & Lifecycle Age Check
+                </h2>
+                <span class="badge badge-info">20-Year Limit</span>
+              </div>
+              <div style="padding: 10px 0;">
+                <!-- Progress Bar -->
+                <div class="wizard-progress-container" style="padding: 10px 0 15px; margin-bottom: 10px;">
+                  <div class="wizard-progress-bar-bg" style="height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; position: relative; overflow: hidden;">
+                    <div id="wizard-progress-fill" style="width: 50%; height: 100%; background: var(--accent-color); transition: width 0.3s ease;"></div>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; font-size: 0.65rem; color: var(--text-secondary); margin-top: 6px;">
+                    <span id="step-lbl-1" style="font-weight: 600; color: var(--accent-color);">1. CTRB Identification</span>
+                    <span id="step-lbl-2">2. Overhaul Registration</span>
+                  </div>
+                </div>
+
+                <form id="lifecycle-reg-form">
+                  <input type="hidden" id="master_ctrb_id" required>
+                  
+                  <!-- Identification Inputs (Step 1) -->
+                  <div id="lifecycle-step-1-inputs">
+                    <!-- Real-Time Visual CTRB ID Display Card -->
+                    <div class="ctrb-id-display" id="ctrb-id-display-card">
+                      _ - _ _ _ _ - _ _ _ _ _ _
+                    </div>
+                    <div class="form-group" style="margin-bottom: 20px;">
+                      <label style="font-size: 0.95rem; margin-bottom: 8px; display: block;">1. Make of CTRB (Tap Logo) *</label>
+                      <input type="hidden" id="lifecycle-ctrb-make" required>
+                      
+                      <div class="logo-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px;">
+                        <button type="button" class="logo-btn" data-make="NBC" style="height: 70px; border: 2px solid var(--border-color); background: rgba(255,255,255,0.02); border-radius: 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: all 0.2s ease;">
+                          <span style="font-size: 1.1rem; font-weight: 800; color: #22c55e;">NBC</span>
+                          <span style="font-size: 0.65rem; color: var(--text-muted);">National Engineering</span>
+                        </button>
+                        <button type="button" class="logo-btn" data-make="Timken" style="height: 70px; border: 2px solid var(--border-color); background: rgba(255,255,255,0.02); border-radius: 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: all 0.2s ease;">
+                          <span style="font-size: 1.1rem; font-weight: 800; color: #f59e0b;">TIMKEN</span>
+                          <span style="font-size: 0.65rem; color: var(--text-muted);">USA Quality</span>
+                        </button>
+                        <button type="button" class="logo-btn" data-make="FAG" style="height: 70px; border: 2px solid var(--border-color); background: rgba(255,255,255,0.02); border-radius: 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: all 0.2s ease;">
+                          <span style="font-size: 1.1rem; font-weight: 800; color: #ef4444;">FAG</span>
+                          <span style="font-size: 0.65rem; color: var(--text-muted);">Schaeffler Group</span>
+                        </button>
+                        <button type="button" class="logo-btn" data-make="KOYO" style="height: 70px; border: 2px solid var(--border-color); background: rgba(255,255,255,0.02); border-radius: 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: all 0.2s ease;">
+                          <span style="font-size: 1.1rem; font-weight: 800; color: #3b82f6;">KOYO</span>
+                          <span style="font-size: 0.65rem; color: var(--text-muted);">JTEKT Japan</span>
+                        </button>
+                        <button type="button" class="logo-btn" data-make="SKF" style="height: 70px; grid-column: span 2; border: 2px solid var(--border-color); background: rgba(255,255,255,0.02); border-radius: 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: all 0.2s ease;">
+                          <span style="font-size: 1.2rem; font-weight: 800; color: #00bcd4;">SKF</span>
+                          <span style="font-size: 0.65rem; color: var(--text-muted);">Swedish Quality</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="form-row" style="margin-bottom: 16px;">
+                      <div class="form-group" style="width: 100%;">
+                        <label>MFG Month *</label>
+                        <input type="hidden" id="lifecycle-mfg-month" required>
+                        <div class="toggle-grid" data-input-id="lifecycle-mfg-month" style="grid-template-columns: repeat(4, 1fr); gap: 10px;">
+                          <button type="button" class="btn-toggle" data-value="01">Jan</button>
+                          <button type="button" class="btn-toggle" data-value="02">Feb</button>
+                          <button type="button" class="btn-toggle" data-value="03">Mar</button>
+                          <button type="button" class="btn-toggle" data-value="04">Apr</button>
+                          <button type="button" class="btn-toggle" data-value="05">May</button>
+                          <button type="button" class="btn-toggle" data-value="06">Jun</button>
+                          <button type="button" class="btn-toggle" data-value="07">Jul</button>
+                          <button type="button" class="btn-toggle" data-value="08">Aug</button>
+                          <button type="button" class="btn-toggle" data-value="09">Sep</button>
+                          <button type="button" class="btn-toggle" data-value="10">Oct</button>
+                          <button type="button" class="btn-toggle" data-value="11">Nov</button>
+                          <button type="button" class="btn-toggle" data-value="12">Dec</button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="form-row" style="margin-bottom: 16px;">
+                      <div class="form-group" style="width: 100%;">
+                        <label for="lifecycle-mfg-year">MFG Year *</label>
+                        <div class="stepper-container">
+                          <button type="button" class="btn-stepper minus">-</button>
+                          <input type="number" id="lifecycle-mfg-year" placeholder="YYYY" required min="1990" max="2050" step="1" class="stepper-input" value="2024">
+                          <button type="button" class="btn-stepper plus">+</button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 24px;">
+                      <label for="lifecycle-ctrb-serial">CTRB Serial Number *</label>
+                      <input type="text" id="lifecycle-ctrb-serial" placeholder="E.g., 123456" required style="height: 48px; font-size: 1rem; padding: 0 12px; border-radius: 6px;" inputmode="none">
+                    </div>
+
+                    <button type="button" class="btn btn-primary" id="btn-check-ctrb" style="width: 100%; height: 52px; font-size: 1.05rem; font-weight: 600; border-radius: 8px;">
+                      <i data-lucide="shield-check"></i> Verify & Check CTRB
+                    </button>
+                  </div>
+
+                  <!-- STEP 2: DYNAMIC STATE RESULTS PANEL (Rendered via JS) -->
+                  <div id="lifecycle-state-panel" style="display: none; border-top: 1px dashed var(--border-color); padding-top: 20px; margin-top: 10px;">
+                    <!-- Content injected dynamically based on Case 1, Case 2, Active Job, Rejected state -->
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <!-- Right panel: Search & Timeline -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <h2 class="panel-title">
+                  <i data-lucide="history"></i> CTRB Search & Lifecycle Chronology
+                </h2>
+              </div>
+              <div style="padding: 10px 0; display: flex; flex-direction: column; gap: 15px;">
+                <div style="display: flex; gap: 10px;">
+                  <div style="position: relative; flex: 1;">
+                    <input type="text" id="search-lifecycle-input" placeholder="Search by CTRB number (e.g. 05-04-12345)..." style="width:100%; padding-right:36px; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary);">
+                    <div id="search-lifecycle-autocomplete" style="display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 6px; max-height: 220px; overflow-y: auto; z-index: 99999; box-shadow: 0 10px 25px rgba(0,0,0,0.6); margin-top: 4px;"></div>
+                  </div>
+                  <button class="btn btn-secondary" id="btn-search-lifecycle">Search</button>
+                </div>
+
+                <div id="lifecycle-timeline-container" style="margin-top: 10px;">
+                  <div class="info-box" style="text-align: center; color: var(--text-secondary); margin: 0;">
+                    Enter a CTRB Number above to display its complete lifecycle chronology logs.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================== -->
+        <!-- SUPER ADMIN SECTION 1: HOT AXLE INQUIRY & FULL DOSSIER     -->
+        <!-- ========================================================== -->
+        <section id="sa-hot-axle" class="page-section">
+          <div class="sa-hero-card">
+            <h2 class="sa-section-heading">Axle &amp; Wheelset Search</h2>
+            <p class="sa-section-sub">Enter an Axle Number, Wheelset Number, or CTRB Number to view mounting and bearing records.</p>
+
+            <div class="sa-search-row">
+              <div style="position:relative; flex:1; min-width:260px;">
+                <input type="text" id="sa-axle-search-input" class="sa-search-input" placeholder="Type Axle Number (e.g. AXL-2026-65391) or Wheel Number..." autocomplete="off">
+                <div id="sa-axle-autocomplete" class="sa-autocomplete-list" style="display:none;"></div>
+              </div>
+              <button type="button" class="btn btn-primary sa-search-btn" id="btn-sa-axle-search">
+                <i data-lucide="search" style="width:18px; height:18px;"></i> Search
+              </button>
+            </div>
+
+            <div class="sa-quick-select-row">
+              <label for="sa-recent-hot-axle-select" class="sa-quick-label">Choose from Reported Hot Axles:</label>
+              <select id="sa-recent-hot-axle-select" class="sa-recent-select">
+                <option value="">— No Hot Axles reported yet —</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="sa-dossier-output" style="margin-top: 22px;">
+            <div class="sa-empty-state">
+              Search an Axle Number above or choose a recent Hot Axle from the list to view its wheelset and bearing records.
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================== -->
+        <!-- SUPER ADMIN SECTION 2: DATE-WISE EXECUTIVE LOGS            -->
+        <!-- ========================================================== -->
+        <section id="sa-date-logs" class="page-section">
+          <div class="panel-card sa-filter-card">
+            <div class="sa-filter-row">
+              <div class="sa-preset-group" id="sa-logs-presets">
+                <button type="button" class="sa-preset-btn" data-preset="today">Today</button>
+                <button type="button" class="sa-preset-btn" data-preset="15d">Last 15 Days</button>
+                <button type="button" class="sa-preset-btn active" data-preset="1m">Last 1 Month</button>
+                <button type="button" class="sa-preset-btn" data-preset="1y">Last 1 Year</button>
+                <button type="button" class="sa-preset-btn" data-preset="all">All 5 Years</button>
+              </div>
+              <div class="sa-custom-dates">
+                <label>From <input type="date" id="sa-logs-from"></label>
+                <label>To <input type="date" id="sa-logs-to"></label>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-sa-logs-apply">Apply</button>
+              </div>
+              <div class="sa-action-btns">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-sa-logs-excel">
+                  <i data-lucide="file-spreadsheet" style="width:14px; height:14px;"></i> Excel
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-sa-logs-pdf">
+                  <i data-lucide="printer" style="width:14px; height:14px;"></i> PDF
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-sa-logs-email">
+                  <i data-lucide="mail" style="width:14px; height:14px;"></i> Share Mail
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="sa-date-logs-kpis" class="sa-kpi-grid" style="margin-top:16px;">
+            <!-- Populated dynamically -->
+          </div>
+
+          <div class="panel-card" style="margin-top:18px;">
+            <div class="sa-subtabs">
+              <button type="button" class="sa-subtab active" data-subtab="hot-axles">Hot Axle Incidents</button>
+              <button type="button" class="sa-subtab" data-subtab="rejections">Rejection Summary</button>
+              <button type="button" class="sa-subtab" data-subtab="mounted">Recent Mounted Wheelsets</button>
+            </div>
+            <div id="sa-date-logs-table-wrap" style="margin-top:14px;">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================== -->
+        <!-- SUPER ADMIN SECTION 3: CUSTOM REPORT GENERATOR             -->
+        <!-- ========================================================== -->
+        <section id="sa-reports" class="page-section">
+          <div class="panel-card sa-report-config">
+            <div class="sa-report-config-grid-v2">
+              <div class="form-group" style="margin:0;">
+                <label for="sa-report-type">Report Type *</label>
+                <select id="sa-report-type">
+                  <optgroup label="Age-Wise Rejection &amp; Receipt">
+                    <option value="agewise_cup">Age-Wise Cup Received &amp; Rejection (Make-Wise)</option>
+                    <option value="agewise_cone">Age-Wise Cone Received &amp; Rejection (Make-Wise)</option>
+                  </optgroup>
+                  <optgroup label="Cause-Wise Rejection Analysis">
+                    <option value="causewise_cup">Cause-Wise Cup Rejection (Make-Wise + %)</option>
+                    <option value="causewise_cone">Cause-Wise Cone Rejection (Make-Wise + %)</option>
+                    <option value="causewise_all">Cause-Wise All Component Rejections (Make-Wise + %)</option>
+                    <option value="component_summary">Component-Wise Rejection Summary (Cup, Cone, Spacer, BR, Cap)</option>
+                  </optgroup>
+                  <optgroup label="Make Comparison, Trends &amp; Cones">
+                    <option value="makewise_comparison">Make-Wise Overall Quality &amp; Rejection Rate Comparison</option>
+                    <option value="monthly_trend">Monthly / Yearly Overhaul &amp; Rejection Trend</option>
+                    <option value="new_vs_refurb_cones">New vs Refurbished Cone Usage by Make</option>
+                  </optgroup>
+                  <optgroup label="Hot Axle, Consumables &amp; Accountability">
+                    <option value="hot_axle_causewise">Hot Axle Report — Cause-Wise &amp; Incident List</option>
+                    <option value="consumables_grease">Must-Change Parts &amp; Grease Consumption</option>
+                    <option value="production_personnel">Overhaul Production &amp; Staff Accountability</option>
+                  </optgroup>
+                </select>
+              </div>
+
+              <div class="form-group" style="margin:0;">
+                <label for="sa-chart-type">Chart Style</label>
+                <select id="sa-chart-type">
+                  <option value="auto">Recommended Chart (Auto)</option>
+                  <option value="horizontal_bar">Horizontal Bar Chart</option>
+                  <option value="stacked_bar">Vertical Stacked Bar Chart</option>
+                  <option value="grouped_bar">Grouped Column Chart</option>
+                  <option value="line">Line / Trend Chart</option>
+                  <option value="doughnut">Pie / Doughnut Chart</option>
+                  <option value="table_only">Table Only (No Chart)</option>
+                </select>
+              </div>
+
+              <div class="form-group" style="margin:0;">
+                <label>From Date</label>
+                <input type="date" id="sa-report-from">
+              </div>
+
+              <div class="form-group" style="margin:0;">
+                <label>To Date</label>
+                <input type="date" id="sa-report-to">
+              </div>
+            </div>
+
+            <div class="sa-report-presets-row">
+              <span style="font-size:0.88rem; font-weight:600; color:#334155;">Quick Period:</span>
+              <div class="sa-preset-group" id="sa-report-presets">
+                <button type="button" class="sa-preset-btn" data-preset="today">Today</button>
+                <button type="button" class="sa-preset-btn" data-preset="15d">15 Days</button>
+                <button type="button" class="sa-preset-btn" data-preset="1m">1 Month</button>
+                <button type="button" class="sa-preset-btn" data-preset="1y">1 Year</button>
+                <button type="button" class="sa-preset-btn active" data-preset="all">All 5 Years</button>
+              </div>
+            </div>
+
+            <div class="sa-report-makes-row">
+              <span style="font-size:0.88rem; font-weight:600; color:#334155;">Filter Make:</span>
+              <label class="sa-make-chk"><input type="checkbox" name="sa-report-make" value="TIMKEN" checked> TIMKEN</label>
+              <label class="sa-make-chk"><input type="checkbox" name="sa-report-make" value="SKF" checked> SKF</label>
+              <label class="sa-make-chk"><input type="checkbox" name="sa-report-make" value="FAG" checked> FAG</label>
+              <label class="sa-make-chk"><input type="checkbox" name="sa-report-make" value="NBC" checked> NBC</label>
+              <label class="sa-make-chk"><input type="checkbox" name="sa-report-make" value="KOYO" checked> KOYO</label>
+
+              <div style="margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-sa-generate-report">
+                  <i data-lucide="play" style="width:14px; height:14px;"></i> Generate Report
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-sa-report-pdf">
+                  <i data-lucide="eye" style="width:14px; height:14px;"></i> Preview &amp; PDF
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-sa-report-excel">
+                  <i data-lucide="file-spreadsheet" style="width:14px; height:14px;"></i> Preview &amp; Excel
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-sa-report-csv">
+                  <i data-lucide="download" style="width:14px; height:14px;"></i> CSV
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-sa-report-email">
+                  <i data-lucide="mail" style="width:14px; height:14px;"></i> Share Mail
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="sa-report-output" style="margin-top:20px;">
+            <!-- Populated dynamically with Chart + Structured Executive Table -->
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Login Gate Overlay Screen -->
+  <div id="login-container" class="login-screen active">
+    <div class="login-card">
+      <div class="login-header">
+        <img src="app_logo.png" alt="Indian Railways Logo" style="width: 68px; height: 68px; border-radius: 50%; border: 2px solid var(--sidebar-bg); margin-bottom: 12px;">
+        <h2>CTRB Overhaul Lifecycle System</h2>
+        <p>Wagon Repair Workshop, Jhansi (NCR)</p>
+      </div>
+      <form id="login-form">
+        <div class="form-group" style="margin-bottom: 16px;">
+          <label for="login-username">Workman / JE / SSE ID *</label>
+          <input type="text" id="login-username" placeholder="E.g., WRK-201 or SSE-MALHOTRA" required>
+        </div>
+        <div class="form-group" style="margin-bottom: 16px;">
+          <label for="login-password">Password *</label>
+          <input type="password" id="login-password" value="password" required>
+        </div>
+        <div class="form-group" style="margin-bottom: 20px;">
+          <label for="login-role">Operational Role *</label>
+          <select id="login-role" required>
+            <option value="registration">Registration Workman</option>
+            <option value="inspection">Dismantling/Visual Inspection Workman</option>
+            <option value="baker">Baker Roundness Operator</option>
+            <option value="assembly">Assembly Workman</option>
+            <option value="admin">SSE Incharge (Admin)</option>
+            <option value="super_admin">Higher Authority (Super Admin)</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; height: 46px; font-weight: 600; font-size: 1rem;">
+          <i data-lucide="shield-check"></i> Sign In to Workshop
+        </button>
+      </form>
+      
+      <div class="login-demo-help" style="margin-top: 20px; padding: 12px 14px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.74rem; color: var(--text-secondary);">
+        <p style="font-weight: 600; color: var(--accent-color); margin-bottom: 6px; text-transform: uppercase;">Operational Credentials</p>
+        <p style="margin-bottom: 3px;">• <strong>Registration Workman</strong>: ID <code>REG-WORKER</code>, Pass: <code>password</code></p>
+        <p style="margin-bottom: 3px;">• <strong>Dismantling/Visual Workman</strong>: ID <code>VIS-WORKER</code>, Pass: <code>password</code></p>
+        <p style="margin-bottom: 3px;">• <strong>Baker Roundness Operator</strong>: ID <code>BAKER-WORKER</code>, Pass: <code>password</code></p>
+        <p style="margin-bottom: 3px;">• <strong>Assembly Workman</strong>: ID <code>ASM-WORKER</code>, Pass: <code>password</code></p>
+        <p style="margin-bottom: 3px;">• <strong>SSE Incharge (Admin)</strong>: ID <code>SSE-MALHOTRA</code>, Pass: <code>password</code></p>
+        <p>• <strong>Higher Authority (Super Admin)</strong>: ID <code>SUPER-ADMIN</code>, Pass: <code>password</code></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Duplicate CTRB Modal -->
+  <div id="duplicate-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <i data-lucide="help-circle" class="modal-icon warning" style="color: var(--warning); width: 24px; height: 24px;"></i>
+        <h3 style="margin: 0; font-size: 1.2rem;">Duplicate CTRB Found</h3>
+      </div>
+      <div class="modal-body" style="margin: 16px 0;">
+        <p id="duplicate-modal-text" style="color: var(--text-secondary); font-size: 0.9rem; line-height: 1.5;"></p>
+      </div>
+      <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 12px;">
+        <button id="btn-duplicate-no" class="btn btn-secondary btn-sm" style="height: 36px; padding: 0 16px;">No</button>
+        <button id="btn-duplicate-yes" class="btn btn-primary btn-sm" style="height: 36px; padding: 0 16px;">Yes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI Detailed Report Modal -->
+  <div id="kpi-report-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-card" style="max-width: 800px; width: 90%; max-height: 85vh; display: flex; flex-direction: column;">
+      <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; border-bottom: 1px solid var(--border-color);">
+        <h3 id="kpi-report-title" style="margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+          <i data-lucide="file-text" id="kpi-report-icon"></i> <span id="kpi-report-title-text">Report</span>
+        </h3>
+        <button onclick="closeKPIReportModal()" style="background: transparent; border: none; color: var(--text-secondary); cursor: pointer; padding: 4px;">
+          <i data-lucide="x" style="width: 20px; height: 20px;"></i>
+        </button>
+      </div>
+      <div class="modal-body" id="kpi-report-body" style="padding: 24px; overflow-y: auto; flex: 1;">
+        <!-- Content will be injected dynamically -->
+      </div>
+      <div class="modal-footer" style="padding: 16px 24px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 10px; background: rgba(0,0,0,0.08);">
+        <button class="btn btn-secondary" onclick="closeKPIReportModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overdue Alert Modal -->
+  <div id="overdue-alert-modal" class="modal-overlay" style="display: none; z-index: 10000;">
+    <div class="modal-card" style="max-width: 500px; border: 2px solid var(--danger-glow); width: 90%;">
+      <div class="modal-header" style="background: rgba(239, 68, 68, 0.1); padding: 16px 24px;">
+        <i data-lucide="alert-octagon" style="color: var(--danger); width: 24px; height: 24px; margin-right: 8px;"></i>
+        <h3 style="margin: 0; font-size: 1.2rem; color: var(--danger);">Overdue CTRB Overhaul Alert!</h3>
+      </div>
+      <div class="modal-body" style="padding: 20px;">
+        <p style="margin: 0 0 15px; font-weight: 600;">The following CTRB(s) have been in the queue for more than 3 days:</p>
+        <div id="overdue-modal-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 200px; overflow-y: auto;">
+          <!-- List will be injected here -->
+        </div>
+      </div>
+      <div class="modal-footer" style="padding: 16px 24px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end;">
+        <button class="btn btn-danger" onclick="closeOverdueAlertModal()">Acknowledge & Overhaul</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Request Modal -->
+  <div id="delete-request-modal" class="modal-overlay" style="display: none; z-index: 9999;">
+    <div class="modal-card" style="max-width: 500px; width: 90%;">
+      <div class="modal-header">
+        <i data-lucide="trash-2" style="color: var(--danger); width: 24px; height: 24px; margin-right: 8px;"></i>
+        <h3 style="margin: 0; font-size: 1.2rem; color: var(--danger);">Request CTRB Deletion</h3>
+      </div>
+      <div class="modal-body" style="padding: 20px;">
+        <p style="margin: 0 0 12px; font-size: 0.85rem; color: var(--text-secondary);">You are requesting the deletion of CTRB <strong id="delete-request-ctrb-id">--</strong>. This requires Admin approval.</p>
+        <div class="form-group">
+          <label for="delete-request-reason">Reason for Deletion *</label>
+          <textarea id="delete-request-reason" placeholder="Enter reason (e.g., entered wrong serial number or duplicate entry)..." style="width: 100%; height: 80px; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary); margin-top: 6px;" required></textarea>
+        </div>
+      </div>
+      <div class="modal-footer" style="padding: 16px 24px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 10px;">
+        <button class="btn btn-secondary" onclick="closeDeleteRequestModal()">Cancel</button>
+        <button class="btn btn-danger" id="btn-submit-delete-request" onclick="submitDeleteRequest()">Submit Request</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Component Rejections Drill-Down Modal -->
+  <div id="component-rejections-modal" class="modal-overlay" style="display: none; z-index: 9999;">
+    <div class="modal-card" style="max-width: 750px; width: 90%; max-height: 80vh; display: flex; flex-direction: column;">
+      <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; border-bottom: 1px solid var(--border-color);">
+        <h3 style="margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+          <i data-lucide="alert-triangle" style="color: var(--danger);"></i> <span id="comp-modal-title">Cup Rejection Logs</span>
+        </h3>
+        <button onclick="closeComponentRejectionsModal()" style="background: transparent; border: none; color: var(--text-secondary); cursor: pointer; padding: 4px;">
+          <i data-lucide="x" style="width: 20px; height: 20px;"></i>
+        </button>
+      </div>
+      <div class="modal-body" style="padding: 20px; overflow-y: auto; flex: 1;">
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Log Date</th>
+                <th>CTRB ID</th>
+                <th>Make</th>
+                <th>Phase</th>
+                <th>Defect Details</th>
+                <th>Inspector ID</th>
+              </tr>
+            </thead>
+            <tbody id="comp-rejections-table-body">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Grease Overhauls Log Modal -->
+  <div id="grease-log-modal" class="modal-overlay" style="display: none; z-index: 9999;">
+    <div class="modal-card" style="max-width: 750px; width: 90%; max-height: 80vh; display: flex; flex-direction: column;">
+      <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; border-bottom: 1px solid var(--border-color);">
+        <h3 style="margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+          <i data-lucide="droplet" style="color: var(--accent-color);"></i> Grease Consumption Logs (Successful Overhauls)
+        </h3>
+        <button onclick="closeGreaseLogModal()" style="background: transparent; border: none; color: var(--text-secondary); cursor: pointer; padding: 4px;">
+          <i data-lucide="x" style="width: 20px; height: 20px;"></i>
+        </button>
+      </div>
+      <div class="modal-body" style="padding: 20px; overflow-y: auto; flex: 1;">
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Mount Date</th>
+                <th>CTRB ID</th>
+                <th>Grease Brand & Batch</th>
+                <th>Quantity (grams)</th>
+              </tr>
+            </thead>
+            <tbody id="grease-log-table-body">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom ATM-Style Virtual Numpad Bottom Sheet -->
+  <div id="virtual-numpad-sheet" class="virtual-numpad-sheet">
+    <div class="numpad-header">
+      <span class="numpad-title"><i data-lucide="keypad"></i> On-Screen Numpad</span>
+      <button type="button" class="btn btn-secondary" onclick="closeVirtualNumpad()" style="height:38px; padding:0 14px; font-size:0.85rem; font-weight:700;">DONE / CLOSE</button>
+    </div>
+    <div class="numpad-grid">
+      <button type="button" class="numpad-key" onclick="numpadKeyPress('1')">1</button>
+      <button type="button" class="numpad-key" onclick="numpadKeyPress('2')">2</button>
+      <button type="button" class="numpad-key" onclick="numpadKeyPress('3')">3</button>
+      <button type="button" class="numpad-key" onclick="numpadKeyPress('4')">4</button>
+      <button type="button" class="numpad-key" onclick="numpadKeyPress('5')">5</button>
+      <button type="button" class="numpad-key" onclick="numpadKeyPress('6')">6</button>
+      <button type="button" class="numpad-key" onclick="numpadKeyPress('7')">7</button>
+      <button type="button" class="numpad-key" onclick="numpadKeyPress('8')">8</button>
+      <button type="button" class="numpad-key" onclick="numpadKeyPress('9')">9</button>
+      <button type="button" class="numpad-key action-key" onclick="numpadKeyPress('clear')">CLEAR</button>
+      <button type="button" class="numpad-key" onclick="numpadKeyPress('0')">0</button>
+      <button type="button" class="numpad-key action-key" onclick="numpadKeyPress('.')">.</button>
+      <button type="button" class="numpad-key action-key done-key" style="grid-column: span 3; min-height: 58px; margin-top: 5px;" onclick="numpadKeyPress('backspace')">⌫ BACKSPACE</button>
+    </div>
+  </div>
+
+  <!-- Custom Calendar Date Picker Modal -->
+  <div id="custom-datepicker-modal" class="custom-datepicker-modal">
+    <div class="datepicker-content">
+      <div class="datepicker-body-layout">
+        <!-- Calendar Grid Panel -->
+        <div class="datepicker-calendar-panel">
+          <div class="datepicker-header">
+            <button type="button" class="btn-datepicker-nav" onclick="navigateCalendarMonth(-1)">❮</button>
+            <span class="datepicker-month-title" id="datepicker-month-year-label">August 2026</span>
+            <button type="button" class="btn-datepicker-nav" onclick="navigateCalendarMonth(1)">❯</button>
+          </div>
+          <div class="datepicker-calendar-grid" id="datepicker-grid">
+            <!-- Headers and day buttons will be injected dynamically -->
+          </div>
+        </div>
+        <!-- Quick Select Sidebar (Only shown for range picker) -->
+        <div class="datepicker-sidebar" id="datepicker-sidebar" style="display: none;">
+          <h4 style="margin: 0 0 10px; font-size: 0.85rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; text-align: center;">Quick Ranges</h4>
+          <button type="button" class="btn-quick-range" onclick="selectQuickDateRange('today')">Today</button>
+          <button type="button" class="btn-quick-range" onclick="selectQuickDateRange('yesterday')">Yesterday</button>
+          <button type="button" class="btn-quick-range" onclick="selectQuickDateRange('last7')">Last 7 Days</button>
+          <button type="button" class="btn-quick-range" onclick="selectQuickDateRange('thismonth')">This Month</button>
+        </div>
+      </div>
+      <div class="datepicker-footer">
+        <button type="button" class="btn-datepicker-close" onclick="closeCustomDatePicker()">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Toast Notification Queue -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Super Admin One-Click Email Share Modal (Demo-Ready) -->
+  <div id="sa-email-share-modal" class="modal-overlay" style="display: none; z-index: 10000;">
+    <div class="modal-card" style="max-width: 640px; width: 92%;">
+      <div class="modal-header" style="display:flex; justify-content:space-between; align-items:center; padding-bottom:12px; border-bottom:1px solid var(--border-color);">
+        <h3 style="margin:0; font-size:1.1rem; display:flex; align-items:center; gap:8px;">
+          <i data-lucide="mail" style="color:var(--accent-color); width:20px; height:20px;"></i>
+          Share Report via Email
+        </h3>
+        <button type="button" id="btn-sa-close-email-modal" style="background:transparent; border:none; color:var(--text-secondary); cursor:pointer;">
+          <i data-lucide="x" style="width:20px; height:20px;"></i>
+        </button>
+      </div>
+      <div class="modal-body" style="margin: 14px 0;">
+        <div class="form-group" style="margin-bottom:10px;">
+          <label for="sa-email-to">Recipient Email (Optional)</label>
+          <input type="email" id="sa-email-to" placeholder="e.g., cwm.jhansi@indianrailways.gov.in">
+        </div>
+        <div class="form-group" style="margin-bottom:10px;">
+          <label for="sa-email-subject">Subject</label>
+          <input type="text" id="sa-email-subject" readonly>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="sa-email-body">Formatted Executive Summary</label>
+          <textarea id="sa-email-body" rows="10" style="width:100%; font-family:monospace; font-size:0.8rem; padding:10px; border:1px solid var(--border-color); border-radius:6px; background:#f8fafc; color:var(--text-primary);"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-sa-copy-email">
+          <i data-lucide="copy" style="width:14px; height:14px;"></i> Copy Text
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-sa-download-eml">
+          <i data-lucide="download" style="width:14px; height:14px;"></i> Download .eml
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-sa-open-mailto">
+          <i data-lucide="send" style="width:14px; height:14px;"></i> Open Mail App
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Hot Axle Report Confirmation Modal (Admin & Super Admin Only) -->
+  <div id="hot-axle-report-modal" class="modal-overlay" style="display: none; z-index: 10010;">
+    <div class="modal-card" style="max-width: 520px; width: 92%;">
+      <div class="modal-header" style="display:flex; justify-content:space-between; align-items:center; padding-bottom:12px; border-bottom:1px solid var(--border-color);">
+        <h3 style="margin:0; font-size:1.15rem; color:#991b1b; display:flex; align-items:center; gap:8px;">
+          <i data-lucide="alert-triangle" style="color:#dc2626; width:22px; height:22px;"></i>
+          Confirm Hot Axle Report
+        </h3>
+        <button type="button" id="btn-ha-report-close" style="background:transparent; border:none; color:var(--text-secondary); cursor:pointer;">
+          <i data-lucide="x" style="width:20px; height:20px;"></i>
+        </button>
+      </div>
+      <div class="modal-body" style="margin: 16px 0; font-size: 0.95rem;">
+        <p id="ha-report-target-text" style="margin:0 0 14px; color:#0f172a; line-height:1.5;"></p>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label for="ha-report-cause" style="font-weight:600;">Failure Cause *</label>
+          <select id="ha-report-cause" style="width:100%; height:42px; padding:0 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.94rem;">
+            <option value="Grease Oozing">Grease Oozing</option>
+            <option value="Seizure">Seizure</option>
+            <option value="Inner Race Crack">Inner Race Crack</option>
+            <option value="Lip Tear">Lip Tear</option>
+            <option value="Bearing Overheating">Bearing Overheating / Other</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label for="ha-report-depot" style="font-weight:600;">Reporting Depot *</label>
+          <select id="ha-report-depot" style="width:100%; height:42px; padding:0 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.94rem;">
+            <option value="JHSW">JHSW (Jhansi)</option>
+            <option value="JUDW">JUDW (Jagadhri)</option>
+            <option value="RWS">RWS</option>
+            <option value="KGPW">KGPW (Kharagpur)</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="ha-report-remarks" style="font-weight:600;">Remarks (Optional)</label>
+          <textarea id="ha-report-remarks" rows="3" placeholder="Train no., location, temperature reading, or inquiry notes..." style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.92rem;"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" class="btn btn-secondary" id="btn-ha-report-cancel">Cancel</button>
+        <button type="button" class="btn btn-danger" id="btn-ha-report-confirm" style="background:#dc2626; color:#ffffff; border-color:#dc2626;">
+          Confirm &amp; Report Hot Axle
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Already Reported Hot Axle Popup Modal -->
+  <div id="hot-axle-already-modal" class="modal-overlay" style="display: none; z-index: 10020;">
+    <div class="modal-card" style="max-width: 480px; width: 92%;">
+      <div class="modal-header" style="display:flex; justify-content:space-between; align-items:center; padding-bottom:12px; border-bottom:1px solid var(--border-color);">
+        <h3 style="margin:0; font-size:1.15rem; color:#0f2942; display:flex; align-items:center; gap:8px;">
+          <i data-lucide="info" style="color:#1d4ed8; width:22px; height:22px;"></i>
+          Already Reported as Hot Axle
+        </h3>
+        <button type="button" id="btn-ha-already-close" style="background:transparent; border:none; color:var(--text-secondary); cursor:pointer;">
+          <i data-lucide="x" style="width:20px; height:20px;"></i>
+        </button>
+      </div>
+      <div class="modal-body" id="ha-already-modal-body" style="margin: 16px 0; font-size: 0.96rem; line-height: 1.6; color:#0f172a;">
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:flex-end;">
+        <button type="button" class="btn btn-primary" id="btn-ha-already-ok" style="min-width:96px;">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-View Executive Report Preview Modal (PDF & Excel Before Download) -->
+  <div id="sa-export-preview-modal" class="modal-overlay" style="display: none; z-index: 10030;">
+    <div class="sa-preview-dialog">
+      <div class="sa-preview-toolbar">
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+          <h3 id="sa-preview-modal-title" style="margin:0; font-size:1.1rem; color:#0f2942;">Report Preview</h3>
+          <div class="sa-preview-mode-tabs">
+            <button type="button" class="sa-preview-tab active" id="btn-sa-preview-tab-pdf">PDF Document View</button>
+            <button type="button" class="sa-preview-tab" id="btn-sa-preview-tab-excel">Excel Spreadsheet View</button>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-sa-preview-download-pdf">
+            <i data-lucide="printer" style="width:15px; height:15px;"></i> Download / Print PDF
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-sa-preview-download-excel" style="background:#047857; border-color:#047857;">
+            <i data-lucide="file-spreadsheet" style="width:15px; height:15px;"></i> Download Excel (.xlsx)
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-sa-preview-close">Close</button>
+        </div>
+      </div>
+      <div class="sa-preview-canvas-area" id="sa-preview-body">
+        <!-- Populated dynamically with A4 PDF Sheet or Styled Excel Grid -->
+      </div>
+    </div>
+  </div>
+
+  <!-- App logic link -->
+  <script src="app.js?v=2026-12-16_v4"></script>
+  <script src="analytics.js"></script>
+  <script src="super-admin.js?v=2026-12-16_v4"></script>
+</body>
+</html>
