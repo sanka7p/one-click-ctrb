@@ -293,7 +293,7 @@
           <div class="sa-pdf-letterhead">
             <div>
               <div style="font-size:0.82rem; font-weight:700; color:#475569; letter-spacing:0.6px; text-transform:uppercase;">Indian Railways · North Central Railway</div>
-              <div style="font-size:1.25rem; font-weight:800; color:#0f2942; margin-top:2px;">Wagon Repair Workshop, Jhansi — CTRB Overhaul System</div>
+              <div style="font-size:1.25rem; font-weight:800; color:#0f2942; margin-top:2px;">Wagon Repair Workshop, Jhansi — One Click CTRB</div>
               <div style="font-size:1.02rem; font-weight:700; color:#1d4ed8; margin-top:4px;">${esc(payload.title)}</div>
             </div>
             <div style="text-align:right; font-size:0.84rem; color:#334155;">
@@ -763,7 +763,7 @@
       `RIGHT SIDE CTRB:`,
       fmtSide(d.rightCtrb),
       ``,
-      `Generated from CTRB Overhaul Lifecycle Tracker (Super Admin Portal).`
+      `Generated from One Click CTRB (Super Admin Portal).`
     ].join('\n');
   }
 
@@ -1832,7 +1832,7 @@
       preview,
       rows.length > 18 ? `... (${rows.length - 18} more rows available in Excel/CSV export)` : '',
       ``,
-      `Generated from CTRB Overhaul Lifecycle Tracker (Super Admin Portal).`
+      `Generated from One Click CTRB (Super Admin Portal).`
     ].filter(Boolean).join('\n');
   }
 
